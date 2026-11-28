@@ -1,9 +1,10 @@
 """Baggrundsjob: opsamling, aflæsninger hvert 15. min, varsler, opgørelser og backup."""
 import logging
+import threading
 import time
 from datetime import timedelta
 
-from . import backup, bestyrelse, collector, config, db, forbrug, maanedsbackup, mailer, rapport, simulering
+from . import backup, bestyrelse, collector, config, db, forbrug, maanedsbackup, mailer, priser, rapport, simulering
 from .tid import nu, lokal, i_dag, dato_ts, maaned_str, forrige_maaned, maaned_navn, fmt_tid
 
 log = logging.getLogger("jobs")
@@ -341,7 +342,17 @@ def tjek_offline():
 
 # ---------------------------------------------------------------- planlagte opgørelser
 
+SPOTPRIS_INTERVAL = 1800   # prøv at hente manglende spotpriser hvert 30. min (kun et DB-opslag hvis intet mangler)
+_spot_sidst = 0
+
+
 def planlagte():
+    global _spot_sidst
+    if nu() - _spot_sidst >= SPOTPRIS_INTERVAL:
+        _spot_sidst = nu()
+        # i egen tråd, så et langsomt/utilgængeligt API ikke forsinker aflæsningerne
+        threading.Thread(target=priser.opdater, daemon=True, name="spotpriser").start()
+
     dato = i_dag()
     if _klokken_passeret("00:20") and dato.day == 1:
         m = forrige_maaned(maaned_str(dato))

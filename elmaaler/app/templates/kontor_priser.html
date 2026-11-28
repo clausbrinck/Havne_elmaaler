@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titel %}Elpriser{% endblock %}
+{% block indhold %}
+<h1>Elpriser</h1>
+<p class="muted">Klubbens pris pr. kWh = spotpris ({{ config.SPOTPRIS_OMRAADE }}) + faste tillæg (tariffer, afgifter og
+  elhandlerens præmie). Til orientering – afregningen sker fortsat efter forbrugsgrupper.</p>
+
+<div class="gitter">
+  <div class="tal"><div class="v">{{ (nu.pris * (1 + moms)) | dk(2) if nu and nu.pris is not none else '–' }}</div>
+    <div class="l">kr/kWh lige nu inkl. moms</div></div>
+  <div class="tal"><div class="v">{{ nu.pris | dk(3) if nu and nu.pris is not none else '–' }}</div>
+    <div class="l">kr/kWh lige nu ekskl. moms</div></div>
+  <div class="tal"><div class="v">{{ (i_dag_.snit * (1 + moms)) | dk(2) if i_dag_.snit is not none else '–' }}</div>
+    <div class="l">gns. i dag inkl. moms</div></div>
+  <div class="tal"><div class="v">{{ (md.snit * (1 + moms)) | dk(2) if md.snit is not none else '–' }}</div>
+    <div class="l">gns. {{ md.maaned | maaned_navn }} inkl. moms</div></div>
+</div>
+
+<div class="gitter2">
+<div class="kort">
+  <div class="maaler-hoved"><h2>{{ md.maaned | maaned_navn | capitalize }}</h2>
+    <div><a class="knap lille" href="{{ url_for('kontor_priser', m=forrige_m, dato=request.args.get('dato')) }}">‹</a>
+      <a class="knap lille" href="{{ url_for('kontor_priser', m=naeste_m, dato=request.args.get('dato')) }}">›</a></div></div>
+  <div class="tabel-wrap"><table>
+    <thead><tr><th>Dato</th><th class="n">Spot gns.</th><th class="n">Pris gns.</th><th class="n">Laveste</th>
+      <th class="n">Højeste</th><th class="n">Gns. inkl. moms</th></tr></thead>
+    <tbody>
+    {% for r in md.dage if r.snit is not none %}
+      <tr><td data-sort="{{ r.dato.isoformat() }}"><a href="{{ url_for('kontor_priser', dato=r.dato.isoformat(), m=md.maaned) }}">{{ r.dato.isoformat() | dato }}</a></td>
+        <td class="n">{{ r.spot_snit | dk(3) }}</td><td class="n">{{ r.snit | dk(3) }}</td>
+        <td class="n">{{ r.min | dk(3) }}</td><td class="n">{{ r.maks | dk(3) }}</td>
+        <td class="n">{{ (r.snit * (1 + moms)) | dk(3) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">Ingen priser for måneden.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted">kr/kWh ekskl. moms, medmindre andet står. Tryk på en dato for at se dagens priser time for time.</p>
+</div>
+
+<div class="kort">
+  <h2>Faste tillæg i dag</h2>
+  <table>
+    <thead><tr><th>Post</th><th class="n">kr/kWh</th><th>Gælder fra</th></tr></thead>
+    <tbody>
+    {% for t in o.gaeldende %}
+      <tr><td>{{ t.navn }}</td><td class="n">{{ t.kr_kwh | dk(5) }}</td><td>{{ t.fra_dato | dato }}</td></tr>
+    {% endfor %}
+    <tr data-ikke-sorter><th>I alt</th><th class="n">{{ o.tillaeg_sum | dk(5) }}</th><th></th></tr>
+    </tbody>
+  </table>
+  <p class="muted">Faste månedsabonnementer er ikke med. Tillæg rettes af systemadministratoren.
+    {% if o.mangler %}<br><strong>{{ o.mangler | length }} dag(e) mangler spotpriser</strong> – de hentes automatisk.{% endif %}</p>
+</div>
+</div>
+
+{% set pris_ep = 'kontor_priser' %}
+{% include "_pristabel.html" %}
+{% endblock %}

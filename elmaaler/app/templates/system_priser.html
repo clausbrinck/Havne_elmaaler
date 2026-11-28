@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titel %}System – elpriser{% endblock %}
+{% block indhold %}
+<h1>Systemadministration</h1>
+{% include "_system_nav.html" %}
+<p class="muted">Spotpriser ({{ config.SPOTPRIS_OMRAADE }}) hentes automatisk fra Energinets Energi Data Service og gemmes,
+  så historikken er klar, hvis klubben skifter fra forbrugsgrupper til afregning efter spotpris.
+  Afregningen bruger endnu <strong>ikke</strong> priserne. Alle beløb er ekskl. moms, medmindre andet står.</p>
+
+<div class="gitter2">
+<div class="kort">
+  <h2>Spotpriser</h2>
+  <table>
+    <tr><td>Gemte 15-min-priser</td><td class="n">{{ o.antal }}</td></tr>
+    <tr><td>Periode</td><td class="n">{{ o.fra | dato }} – {{ o.til | tid }}</td></tr>
+    <tr><td>Skal dække fra</td><td class="n">{{ o.start.isoformat() | dato }}</td></tr>
+    <tr><td>Dage der mangler</td><td class="n">{% if o.mangler %}<strong>{{ o.mangler | length }}</strong>
+      ({{ o.mangler[0].isoformat() | dato }}{% if o.mangler | length > 1 %} – {{ o.mangler[-1].isoformat() | dato }}{% endif %})
+      {% else %}ingen{% endif %}</td></tr>
+    <tr><td>Senest hentet</td><td class="n">{{ o.hentet | siden }}</td></tr>
+    {% if o.status.fejl %}<tr><td>Fejl ved sidste forsøg</td><td class="n" style="color: var(--fejl)">{{ o.status.fejl }}</td></tr>{% endif %}
+    {% if not config.SPOTPRIS_HENT %}<tr><td colspan="2" class="muted">Automatisk hentning er slået fra (SPOTPRIS_HENT=false).</td></tr>{% endif %}
+  </table>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="handling" value="hent">
+    <button>Hent manglende priser nu</button></form>
+  <p class="muted">Næste døgns priser offentliggøres ca. kl. 13 og hentes automatisk (forsøg hvert 30. min).
+    Priserne følger forbruget tilbage til første aflæsning (højst 400 dage).</p>
+</div>
+
+<div class="kort">
+  <h2>Faste tillæg i dag</h2>
+  <table>
+    <thead><tr><th>Post</th><th class="n">kr/kWh</th><th>Gælder fra</th></tr></thead>
+    <tbody>
+    {% for t in o.gaeldende %}
+      <tr><td>{{ t.navn }}</td><td class="n">{{ t.kr_kwh | dk(5) }}</td><td>{{ t.fra_dato | dato }}</td></tr>
+    {% endfor %}
+    <tr data-ikke-sorter><th>I alt</th><th class="n">{{ o.tillaeg_sum | dk(5) }}</th><th></th></tr>
+    </tbody>
+  </table>
+  <p class="muted">Timepris = spotpris + {{ o.tillaeg_sum | dk(4) }} kr/kWh ekskl. moms
+    (× {{ (1 + moms) | dk(2) }} med moms). Faste månedsabonnementer er ikke med.</p>
+</div>
+</div>
+
+<div class="kort">
+  <h2>Ret eller tilføj tillæg</h2>
+  <p class="muted">Et nyt beløb gælder fra den valgte dato; det gamle beholdes til beregning af perioden før.
+    Brug fx dette ved nye tariffer pr. 1. januar, eller når præmien fra Scanenergi kendes. Sæt 0 for at stoppe en post.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="handling" value="tillaeg">
+    <div class="felter">
+      <div class="felt"><label>Post</label><select name="navn"><option value="">– ny post –</option>
+        {% for n in o.alle_tillaeg | map(attribute='navn') | unique %}<option>{{ n }}</option>{% endfor %}</select></div>
+      <div class="felt"><label>Ny post (navn)</label><input type="text" name="ny_navn" maxlength="60"></div>
+      <div class="felt"><label>kr/kWh ekskl. moms</label><input type="text" name="kr_kwh" inputmode="decimal" required placeholder="0,21521"></div>
+      <div class="felt"><label>Gælder fra</label><input type="date" name="fra_dato" value="{{ i_dag }}" required></div>
+      <div class="felt"><label>Note</label><input type="text" name="note" maxlength="100" placeholder="fx faktura jan. 2027"></div>
+    </div>
+    <button>Gem tillæg</button>
+  </form>
+  <h3>Historik</h3>
+  <div class="tabel-wrap"><table>
+    <thead><tr><th>Post</th><th class="n">kr/kWh</th><th>Gælder fra</th><th>Note</th><th>Ændret</th><th data-ikke-sorter></th></tr></thead>
+    <tbody>
+    {% for t in o.alle_tillaeg %}
+      <tr><td>{{ t.navn }}</td><td class="n">{{ t.kr_kwh | dk(5) }}</td><td>{{ t.fra_dato | dato }}</td>
+        <td>{{ t.note }}</td><td data-sort="{{ t.oprettet or 0 }}">{{ t.oprettet | tid }} {{ t.af }}</td>
+        <td><form method="post" data-bekraeft="Slet '{{ t.navn }}' fra {{ t.fra_dato | dato }}?">
+          <input type="hidden" name="csrf" value="{{ csrf() }}"><input type="hidden" name="handling" value="slet_tillaeg">
+          <input type="hidden" name="id" value="{{ t.id }}"><button class="fare lille">Slet</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% set pris_ep = 'system_priser' %}
+{% include "_pristabel.html" %}
+<p class="muted">Forbrug i kroner for en måler: <code>/api/priser?maaler=12&amp;fra=2026-11-01&amp;til=2026-11-30</code>.
+  Havnekontoret ser priserne (uden at kunne rette tillæg) under <a href="{{ url_for('kontor_priser') }}">Elpriser</a>.</p>
+{% endblock %}

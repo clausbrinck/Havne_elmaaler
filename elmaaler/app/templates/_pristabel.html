@@ -1,0 +1,31 @@
+{# Priser for én dag, time for time. Kræver: dag (priser.dag), moms, forrige, naeste, pris_ep (endpoint til bladring). #}
+<div class="kort">
+  <div class="maaler-hoved"><h2>Priser {{ dag.dato.isoformat() | dato }}</h2>
+    <div><a class="knap lille" href="{{ url_for(pris_ep, dato=forrige) }}">‹ Forrige</a>
+      <a class="knap lille" href="{{ url_for(pris_ep) }}">I dag</a>
+      <a class="knap lille" href="{{ url_for(pris_ep, dato=naeste) }}">Næste ›</a>
+      <form method="get" style="display:inline"><input type="date" name="dato" value="{{ dag.dato.isoformat() }}"
+        onchange="this.form.submit()" aria-label="Vælg dato"></form></div></div>
+  {% if dag.snit is not none %}
+  <p>Gennemsnit {{ dag.snit | dk(3) }} kr/kWh · laveste {{ dag.min | dk(3) }} · højeste {{ dag.maks | dk(3) }}
+    <span class="muted">(ekskl. moms, inkl. tillæg) – inkl. moms: gns. {{ (dag.snit * (1 + moms)) | dk(3) }} kr/kWh</span></p>
+  {% endif %}
+  <div class="tabel-wrap"><table>
+    <thead><tr><th>Time</th><th class="n">:00</th><th class="n">:15</th><th class="n">:30</th><th class="n">:45</th>
+      <th class="n">Spot (gns.)</th><th class="n">Pris ekskl. moms</th><th class="n">Pris inkl. moms</th></tr></thead>
+    <tbody>
+    {% for time in dag.raekker | batch(4) %}
+      {% set kendte = time | selectattr('spot', 'ne', none) | list %}
+      {% set spot = (kendte | sum(attribute='spot') / kendte | length) if kendte else none %}
+      <tr{% if time[0].ts <= nu_ts < time[0].ts + 3600 %} style="font-weight:600"{% endif %}><td>{{ (time[0].ts | tid)[-5:] }}</td>
+        {% for p in time %}<td class="n">{{ p.spot | dk(3) if p.spot is not none else '–' }}</td>{% endfor %}
+        <td class="n">{{ spot | dk(3) if spot is not none else '–' }}</td>
+        <td class="n">{{ (spot + time[0].tillaeg) | dk(3) if spot is not none else '–' }}</td>
+        <td class="n">{{ ((spot + time[0].tillaeg) * (1 + moms)) | dk(3) if spot is not none else '–' }}</td></tr>
+    {% else %}<tr><td colspan="8" class="muted">Ingen priser.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted">Kolonnerne :00–:45 er spotprisen for hvert kvarter (kr/kWh ekskl. moms). Priser mangler (–), hvis de
+    endnu ikke er offentliggjort (næste døgn kommer ca. kl. 13). Data som JSON:
+    <a href="{{ url_for('api_priser', dato=dag.dato.isoformat()) }}">/api/priser?dato={{ dag.dato.isoformat() }}</a>.</p>
+</div>

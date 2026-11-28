@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+import time
 from contextlib import contextmanager
 
 from . import config
@@ -124,6 +125,30 @@ CREATE TABLE IF NOT EXISTS sim_forbrug (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ix_sim_ts ON sim_forbrug(ts);
 
+-- Spotpriser (day-ahead) fra Energi Data Service, 15-min-intervaller. ts = intervallets START (UTC epoch).
+-- En aflæsning i aflaesninger med ts=T dækker forbruget i (T-15 min, T] og afregnes derfor med prisen ts=T-900.
+CREATE TABLE IF NOT EXISTS spotpriser (
+    omraade  TEXT NOT NULL,                   -- DK1
+    ts       INTEGER NOT NULL,
+    kr_kwh   REAL NOT NULL,                   -- spotpris ekskl. moms (DKK/MWh / 1000)
+    eur_mwh  REAL,
+    hentet   INTEGER NOT NULL,
+    PRIMARY KEY (omraade, ts)
+) WITHOUT ROWID;
+
+-- Faste tillæg oven i spotprisen (præmie, nettarif, Energinet-tariffer, elafgift …), kr/kWh ekskl. moms.
+-- Hver post gælder fra fra_dato, indtil der kommer en nyere række med samme navn. Sæt kr_kwh=0 for at stoppe en post.
+CREATE TABLE IF NOT EXISTS pristillaeg (
+    id        INTEGER PRIMARY KEY,
+    navn      TEXT NOT NULL,
+    kr_kwh    REAL NOT NULL,
+    fra_dato  TEXT NOT NULL,                  -- ÅÅÅÅ-MM-DD, fra kl. 00:00 dansk tid
+    note      TEXT NOT NULL DEFAULT '',
+    oprettet  INTEGER,
+    af        TEXT NOT NULL DEFAULT '',
+    UNIQUE (navn, fra_dato)
+);
+
 -- Alt forbrug (rigtigt + simuleret). Bruges af alle forbrugsberegninger.
 CREATE VIEW IF NOT EXISTS alle_delta AS
     SELECT maaler_id, ts, delta_kwh FROM aflaesninger
@@ -213,6 +238,14 @@ def _migrer(c):
         c.execute("ALTER TABLE brugere ADD COLUMN visning TEXT NOT NULL DEFAULT 'enkel'")
     if "inviteret" not in kolonner("brugere"):
         c.execute("ALTER TABLE brugere ADD COLUMN inviteret INTEGER")
+    # Tillæg fra Scanenergi-fakturaen for oktober 2026 (N1 B lav). Præmien er ukendt og sættes til 0,
+    # indtil den kendes – rettes på System → Elpriser.
+    if not c.execute("SELECT 1 FROM pristillaeg LIMIT 1").fetchone():
+        for navn, kr in (("Præmie (Scanenergi)", 0.0), ("Nettarif N1 B lav", 0.21521),
+                         ("Systemtarif (Energinet)", 0.072), ("Transmissionstarif (Energinet)", 0.043),
+                         ("Elafgift", 0.008), ("Gebyr til Forsyningstilsynet", 0.00049)):
+            c.execute("INSERT INTO pristillaeg(navn, kr_kwh, fra_dato, note, oprettet, af) VALUES (?,?,?,?,?,?)",
+                      (navn, kr, "2026-10-01", "fra faktura okt. 2026", int(time.time()), "start"))
 
 
 def hent(noegle):

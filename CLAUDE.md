@@ -32,6 +32,7 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
 | `perioder.py` | data til periode-grafen (`/api/forbrug`): døgn pr. time, uge/måned pr. dag, vinter pr. måned |
 | `rapport.py` | CSV-udtræk og mailtekster |
 | `web.py` | alle routes: Min side (bruger), `/kontor/...` (havnekontor), `/system/...` (admin), `/hjaelp` (manualer efter rolle) |
+| `priser.py` | spotpriser (DK1, 15 min) fra Energi Data Service → tabel `spotpriser`; faste tillæg med gyldighedsdato i `pristillaeg`; `forbrug_kr()` = forbrug × (spot + tillæg). Sider: `/kontor/priser` (havnekontor, kun visning: nu/måned/dag) og System → Elpriser (admin, retter tillæg); fælles dagstabel `_pristabel.html`; JSON `/api/priser` |
 | `simulering.py`, `vedligehold.py` | debug-simuleret forbrug; DB-info, VACUUM, integritetstjek, nulstil fejlmålt forbrug |
 | `bestyrelse.py` | PDF-månedsrapport til bestyrelsen (reportlab): `data(m)` + `pdf(d)`; sendes den 1. for nov–mar til indstillingen `bestyrelse_emails`; eksempler i `docs/eksempler/` |
 | `backup.py` | natlig backup (SQLite backup-API + gzip); daglige gemmes `BACKUP_KEEP_DAYS`, den 1. i måneden 13 mdr.; krypteret kopi til OneDrive med rclone (`BACKUP_RCLONE_REMOTE=krypt:`, config i `/data/rclone/rclone.conf`) – altid `rclone copy`, aldrig `sync` |
@@ -81,6 +82,11 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
   tællerstand ved periodens start/slut (fra `aflaesninger`) og kWh/gruppe/pris + brugere uden måler. Sendes den 1. til
   alle aktive admin/kontor (`jobs.send_maanedsbackup`, uanset mailvalg), gemmes i backupmappen (kommer med til rclone).
   Hent/send på Opgørelse. Kan importeres direkte i `/kontor/import` (som forstår `slut_dato` og `rolle`) – nødgendannelse.
+- **Elpriser (forberedelse, 28-11-2026):** GF kan beslutte afregning efter spotpris i stedet for forbrugsgrupper, så
+  priserne gemmes allerede nu. `spotpriser.ts` = kvarterets START (UTC); aflæsning med ts=T prissættes med [T-15 min, T).
+  Pris = spot + sum af `pristillaeg` gældende den dag (ny række pr. navn + `fra_dato` ved nye tariffer/præmie), alt
+  ekskl. moms. Hentes i egen tråd hvert 30. min fra første aflæsning (maks 400 dage); API'et giver 429 ved for mange
+  kald → `Retry-After` respekteres. Scanenergi-præmien er ukendt (står som 0). Afregningen bruger endnu ikke priserne.
 - **Månedslås:** den 1. kl. 00:20 fryses forrige måned i `maanedsopgoerelser`; kan genberegnes manuelt.
 - **Zigbee = ZHA** (ikke Zigbee2MQTT/MQTT – valgt 22-11-2026). Enhed navngives `ElmaalerNNN` i HA → kun
   `sensor.elmaalerNNN_summation_delivered/_power/_current/_voltage/_ac_frequency/_lqi` (mønstre i `config.py`, kan overstyres i .env).

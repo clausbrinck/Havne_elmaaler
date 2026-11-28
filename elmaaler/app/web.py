@@ -12,8 +12,8 @@ from functools import wraps
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import (backup, bestyrelse, collector, config, db, forbrug, jobs, maanedsbackup, mailer, perioder, rapport, sikkerhed,
-               simulering, vedligehold)
+from . import (backup, bestyrelse, collector, config, db, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
+               sikkerhed, simulering, vedligehold)
 from .tid import (nu, i_dag, maaned_str, maaned_grænser, maaned_navn, naeste_maaned, forrige_maaned,
                   parse_dato, dato_ts, fmt_tid, fmt_dato, siden, lokal)
 
@@ -1200,6 +1200,93 @@ def system_indstillinger():
     return render_template("system_indstillinger.html", kat=db.hent("kategorier"), mdr=db.hent("afregningsmaaneder"),
                            ind={k: db.hent(k) for k in db.STANDARD_INDSTILLINGER}, mail_time=int(mt[0]),
                            mail_min=int(mt[1]), smtp=mailer.konfigureret(), config=config)
+
+
+@app.route("/system/priser", methods=["GET", "POST"])
+@admin_kraevet
+def system_priser():
+    """Spotpriser og faste tillæg – forberedelse til evt. afregning efter spotpris."""
+    if request.method == "POST":
+        h = request.form.get("handling")
+        try:
+            if h == "hent":
+                n = priser.opdater(tving=True)
+                fejl = priser.STATUS.get("fejl")
+                flash("En hentning kører allerede i baggrunden – genindlæs siden om lidt." if n is None else
+                      f"Spotpriser kunne ikke hentes: {fejl}" if fejl else
+                      f"{n} prisintervaller hentet." if n else "Alle priser er allerede hentet.",
+                      "fejl" if fejl else "ok")
+            elif h == "tillaeg":
+                navn = request.form.get("navn", "").strip() or request.form.get("ny_navn", "").strip()
+                if not navn:
+                    raise ValueError("Vælg eller skriv et navn på tillægget.")
+                kr = float(request.form["kr_kwh"].replace(",", "."))
+                if not -1 <= kr <= 5:
+                    raise ValueError("Tillægget skal være i kr/kWh (fx 0,215).")
+                fra = parse_dato(request.form["fra_dato"]).isoformat()
+                note = request.form.get("note", "").strip()
+                with db.db() as c:
+                    c.execute("INSERT INTO pristillaeg(navn, kr_kwh, fra_dato, note, oprettet, af) VALUES (?,?,?,?,?,?) "
+                              "ON CONFLICT(navn, fra_dato) DO UPDATE SET kr_kwh=excluded.kr_kwh, note=excluded.note, "
+                              "oprettet=excluded.oprettet, af=excluded.af",
+                              (navn, kr, fra, note, nu(), g.bruger["email"]))
+                    db.log("pris", f"Pristillæg '{navn}' = {kr:g} kr/kWh fra {fra} (af {g.bruger['email']})", c)
+                flash(f"'{navn}' gemt: {rapport.dk(kr, 5)} kr/kWh fra {fmt_dato(fra)}.", "ok")
+            elif h == "slet_tillaeg":
+                with db.db() as c:
+                    t = c.execute("SELECT * FROM pristillaeg WHERE id=?", (int(request.form["id"]),)).fetchone()
+                    if t:
+                        c.execute("DELETE FROM pristillaeg WHERE id=?", (t["id"],))
+                        db.log("pris", f"Pristillæg '{t['navn']}' fra {t['fra_dato']} slettet (af {g.bruger['email']})", c)
+                flash("Tillæg slettet.", "ok")
+        except (ValueError, KeyError) as e:
+            flash(str(e) or "Ugyldige værdier.", "fejl")
+        return redirect(url_for("system_priser", dato=request.args.get("dato") or None))
+    try:
+        d = parse_dato(request.args["dato"]) if request.args.get("dato") else i_dag()
+    except ValueError:
+        d = i_dag()
+    return render_template("system_priser.html", o=priser.oversigt(), dag=priser.dag(d), moms=priser.MOMS, nu_ts=nu(),
+                           i_dag=i_dag().isoformat(), forrige=(d - timedelta(days=1)).isoformat(),
+                           naeste=(d + timedelta(days=1)).isoformat(), config=config)
+
+
+@app.route("/kontor/priser")
+@kontor_kraevet
+def kontor_priser():
+    """Elpriser til orientering for havnekontoret: aktuel pris, måned pr. dag og en dag time for time."""
+    try:
+        d = parse_dato(request.args["dato"]) if request.args.get("dato") else i_dag()
+        m = request.args.get("m") or maaned_str(d)
+        maaned_grænser(m)
+    except (ValueError, KeyError):
+        d, m = i_dag(), maaned_str(i_dag())
+    return render_template("kontor_priser.html", o=priser.oversigt(), dag=priser.dag(d), md=priser.maaned(m),
+                           i_dag_=priser.dag(i_dag()), nu=priser.pris_nu(), nu_ts=nu(), moms=priser.MOMS,
+                           forrige=(d - timedelta(days=1)).isoformat(), naeste=(d + timedelta(days=1)).isoformat(),
+                           forrige_m=forrige_maaned(m), naeste_m=naeste_maaned(m), config=config)
+
+
+@app.route("/api/priser")
+@kontor_kraevet
+def api_priser():
+    """Elpriser pr. 15 min for en dag (dato=ÅÅÅÅ-MM-DD, standard i dag), kr/kWh ekskl. moms.
+    Med maaler=<nr>&fra=<dato>&til=<dato> (til inkl.): forbrug og beløb for måleren i perioden."""
+    try:
+        if request.args.get("maaler"):
+            fra = parse_dato(request.args["fra"])
+            til = parse_dato(request.args.get("til") or request.args["fra"])
+            with db.db() as c:
+                r = priser.forbrug_kr(c, int(request.args["maaler"]), dato_ts(fra), dato_ts(til + timedelta(days=1)))
+            return jsonify({"maaler": int(request.args["maaler"]), "fra": fra.isoformat(), "til": til.isoformat(),
+                            **{k: round(v, 4) for k, v in r.items()}, "moms": priser.MOMS})
+        d = parse_dato(request.args["dato"]) if request.args.get("dato") else i_dag()
+    except (ValueError, KeyError):
+        abort(400)
+    dag = priser.dag(d)
+    return jsonify({"dato": d.isoformat(), "omraade": config.SPOTPRIS_OMRAADE, "moms": priser.MOMS,
+                    "priser": [{"tid": lokal(p["ts"]).isoformat(), **{k: p[k] for k in ("spot", "tillaeg", "pris")}}
+                               for p in dag["raekker"]]})
 
 
 @app.route("/system/backup/<navn>")

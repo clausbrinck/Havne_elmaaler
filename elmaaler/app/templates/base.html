@@ -21,6 +21,7 @@
       <a href="{{ url_for('kontor') }}" class="{{ 'aktiv' if ep in ('kontor','kontor_maaler') }}">Overblik</a>
       <a href="{{ url_for('kontor_brugere') }}" class="{{ 'aktiv' if ep in ('kontor_brugere','kontor_bruger','kontor_import','kontor_ubrugte') }}">Brugere</a>
       <a href="{{ url_for('kontor_opgoerelse') }}" class="{{ 'aktiv' if ep == 'kontor_opgoerelse' }}">Opgørelse</a>
+      <a href="{{ url_for('kontor_priser') }}" class="{{ 'aktiv' if ep == 'kontor_priser' }}">Elpriser</a>
     {% endif %}
     {% if er_admin %}
       <a href="{{ url_for('system_status') }}" class="{{ 'aktiv' if ep.startswith('system_') }}">System</a>

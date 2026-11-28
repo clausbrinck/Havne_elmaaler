@@ -44,6 +44,11 @@ HA_VERIFY_TLS = _bool("HA_VERIFY_TLS", True)
 POLL_SECONDS = int(_env("POLL_SECONDS", "30"))
 STORE_MINUTES = int(_env("STORE_MINUTES", "15"))   # aflæsning gemmes hvert N. minut
 
+# Spotpriser fra Energi Data Service (Energinet, åbne data – ingen nøgle). Gemmes i tabellen spotpriser.
+SPOTPRIS_HENT = _bool("SPOTPRIS_HENT", True)
+SPOTPRIS_OMRAADE = _env("SPOTPRIS_OMRAADE", "DK1")
+SPOTPRIS_URL = _env("SPOTPRIS_URL", "https://api.energidataservice.dk/dataset/DayAheadPrices")
+
 # Email (SMTP)
 SMTP_HOST = _env("SMTP_HOST", "")
 SMTP_PORT = int(_env("SMTP_PORT", "587"))
