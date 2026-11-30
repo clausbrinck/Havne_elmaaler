@@ -130,7 +130,7 @@ BILLEDER = [
      [["select[name=bruger_id]", "", 1], ["input[name=email]", "", 2], ["input[name=start_dato]", "", 3],
       ["button", "Tildel måler", 4], ["button", "Fjern fra bruger", 5], ["input[name=baad]", "", 6]]),
     ("kontor-brugere", "kontor", "/kontor/brugere", PC, "", None,
-     [["a.knap", "Importér fra CSV", 1], ["a.knap", "Målere der ikke er i brug", 2], ["summary", "Opret ny bruger", 3],
+     [["a.knap", "Importér fra Excel/CSV", 1], ["a.knap", "Målere der ikke er i brug", 2], ["summary", "Opret ny bruger", 3],
       ["input[data-filter]", "", 4]]),
     ("kontor-brugere-valg", "kontor", "/kontor/brugere", PC,
      "var s=__find('input[data-filter]'); s.value='Jensen'; s.dispatchEvent(new Event('input'));"
@@ -146,7 +146,7 @@ BILLEDER = [
      [["input[name=dage]", "", 1], ["input[name=kwh]", "", 2], ["label.check", "Vælg alle", 3],
       ["button", "Fjern valgte", 4]]),
     ("kontor-import", "kontor", "/kontor/import", PC, "", None,
-     [["pre", "", 1], ["input[type=file]", "", 2], ["label.check", "invitation", 3]]),
+     [[".kort ol", "", 1], ["input[type=file]", "", 2], ["label.check", "invitation", 3], ["button", "Vis ændringer", 4]]),
     ("kontor-opgoerelse", "admin", "/kontor/opgoerelse?maaned=2026-10", PC, "", None,
      [["select", "", 1], ["a.knap", "Hent CSV", 2], ["a.knap", "Hele vinterperioden", 3], ["button", "Genberegn", 4],
       ["a.knap", "Hent månedsbackup", 5], ["input[data-filter]", "", 6]]),

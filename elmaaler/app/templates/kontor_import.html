@@ -2,38 +2,79 @@
 {% block titel %}Import{% endblock %}
 {% block indhold %}
 <p><a href="{{ url_for('kontor_brugere') }}">← Brugere</a></p>
-<h1>Importér målere og brugere fra CSV</h1>
-<div class="kort">
-  <p>Første linje skal være kolonnenavne. Semikolon eller komma som skilletegn (Excel "CSV UTF-8" virker).
-    Hver linje skal have <code>maaler</code> eller <code>email</code> – resten er valgfrit.
-    En linje med email men uden målernummer opretter kun brugeren (måler kan tildeles senere):</p>
-  <pre><code>maaler;placering;email;navn;baad;telefon;start_dato
-1;S01-U1;hans@eksempel.dk;Hans Hansen;Havørnen;20202020;2026-11-01
-2;S01-U2;;;;;
-3;S01-U3;grete@eksempel.dk;Grete Jensen;Måsen;;2026-11-01</code></pre>
-  <ul class="muted">
-    <li>Findes brugeren (samme email), genbruges den. Ellers oprettes en ny.</li>
-    <li>En bruger med flere både står på én linje pr. måler – <code>baad</code> er båden på netop den måler.</li>
-    <li>Er måleren allerede tildelt en anden, afsluttes den tildeling pr. <code>start_dato</code> (standard: i dag).</li>
-    <li>Rækker uden email opdaterer kun placeringen.</li>
-    <li><code>placering</code> bruges kun, når en systemadministrator importerer (måleropsætning).</li>
-    <li>Valgfrit: <code>slut_dato</code> afslutter tildelingen pr. den dato, og <code>rolle</code> (kontor/admin) gives til nye
-      brugere, når en systemadministrator importerer.</li>
-    <li><b>Månedsbackuppen</b> (Opgørelse → Hent månedsbackup) kan importeres direkte for at genskabe brugere og tildelinger.
-      Det er trygt at importere den samme fil igen.</li>
-  </ul>
-  <form method="post" enctype="multipart/form-data">
-    <input type="hidden" name="csrf" value="{{ csrf() }}">
-    <div class="felt"><input type="file" name="fil" accept=".csv,text/csv" required></div>
-    <label class="check"><input type="checkbox" name="inviter"> <span>Send invitation til nye brugere</span></label>
-    <button>Importér</button>
-  </form>
-</div>
+<h1>Importér brugere og målere (Excel eller CSV)</h1>
+
 {% if resultat %}
 <div class="kort">
-  <h2>Resultat</h2>
-  <p>{{ resultat.ok }} rækker importeret, {{ resultat.nye }} nye brugere.</p>
-  {% if resultat.fejl %}<div class="flash fejl">{% for f in resultat.fejl %}{{ f }}<br>{% endfor %}</div>{% endif %}
+  {% if resultat.gemt %}
+    <h2>Importen er gennemført</h2>
+    <p>{{ resultat.ok }} af {{ resultat.linjer }} linjer importeret, {{ resultat.nye }} nye brugere,
+      {{ resultat.aendr | length }} ændringer gemt.</p>
+  {% else %}
+    <h2>Det vil importen gøre – intet er gemt endnu</h2>
+    <p>Fil: <b>{{ filnavn }}</b> · {{ resultat.linjer }} linjer · {{ resultat.aendr | length }} ændringer
+      {% if resultat.fejl %}· <b>{{ resultat.fejl | length }} linjer med fejl</b> (de springes over){% endif %}</p>
+  {% endif %}
+  {% if resultat.fejl %}<div class="flash fejl">{% for f in resultat.fejl %}{{ f }}<br>{% endfor %}
+    {% if not resultat.gemt %}<br>Linjer med fejl springes over, resten gennemføres. Hænger en linje sammen med andre
+      (fx to brugere der bytter måler), så ret filen og indlæs den igen i stedet.{% endif %}</div>{% endif %}
+  {% if resultat.aendr %}
+    <ul class="import-aendringer">{% for a in resultat.aendr %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% else %}
+    <p class="muted">Ingen ændringer – alt i filen svarer allerede til systemet.</p>
+  {% endif %}
+  {% if fil_id %}
+    <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input type="hidden" name="csrf" value="{{ csrf() }}">
+      <input type="hidden" name="fil_id" value="{{ fil_id }}"><input type="hidden" name="filnavn" value="{{ filnavn }}">
+      {% if resultat.nye %}<label class="check" style="margin:0"><input type="checkbox" name="inviter" {{ 'checked' if inviter }}>
+        <span>Send invitation til de {{ resultat.nye }} nye brugere</span></label>{% endif %}
+      <button {{ 'disabled' if not resultat.aendr }}>Gennemfør import</button>
+      <a class="knap sek" href="{{ url_for('kontor_import') }}">Annullér</a>
+    </form>
+  {% endif %}
 </div>
 {% endif %}
+
+<div class="kort">
+  <h2>Ret mange brugere på én gang i Excel</h2>
+  <ol>
+    <li>Gå til <a href="{{ url_for('kontor_brugere') }}">Brugere</a> og tryk <b>⬇ Hent Excel</b>.</li>
+    <li>Ret i arket (navn, email, telefon, båd, måler, slut_dato, rolle, aktiv – se fanen »Vejledning« i arket),
+      og tilføj evt. nye linjer. Gem som Excel-fil (.xlsx).</li>
+    <li>Vælg filen herunder og tryk <b>Vis ændringer</b>. Du ser en liste over, hvad der vil ske, før noget gemmes.</li>
+  </ol>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <div class="felt"><input type="file" name="fil" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></div>
+    <label class="check"><input type="checkbox" name="inviter"> <span>Send invitation til nye brugere</span></label>
+    <button>Vis ændringer</button>
+  </form>
+</div>
+
+<div class="kort">
+  <details>
+    <summary>CSV-filer og månedsbackup</summary>
+    <p>Første linje skal være kolonnenavne. Semikolon eller komma som skilletegn.
+      Hver linje skal have <code>maaler</code> eller <code>email</code> – resten er valgfrit.
+      En linje med email men uden målernummer opretter kun brugeren (måler kan tildeles senere):</p>
+    <pre><code>maaler;placering;email;navn;baad;telefon;start_dato
+1;S01-U1;hans@eksempel.dk;Hans Hansen;Havørnen;20202020;2026-11-01
+2;S01-U2;;;;;
+3;S01-U3;grete@eksempel.dk;Grete Jensen;Måsen;;01-11-2026</code></pre>
+    <ul class="muted">
+      <li>Findes brugeren (samme email), genbruges den. Ellers oprettes en ny. Navn og rolle på eksisterende brugere
+        ændres kun via Excel-filen fra Brugere-siden.</li>
+      <li>En bruger med flere både står på én linje pr. måler – <code>baad</code> er båden på netop den måler.</li>
+      <li>Er måleren allerede tildelt en anden, afsluttes den tildeling pr. <code>start_dato</code> (standard: i dag).</li>
+      <li>Rækker uden email opdaterer kun placeringen.</li>
+      <li><code>placering</code> bruges kun, når en systemadministrator importerer (måleropsætning).</li>
+      <li>Valgfrit: <code>slut_dato</code> afslutter tildelingen pr. den dato, og <code>rolle</code> (kontor/admin) gives til nye
+        brugere (admin kun når en systemadministrator importerer).</li>
+      <li>Datoer kan skrives som 2026-11-01 eller 01-11-2026.</li>
+      <li><b>Månedsbackuppen</b> (Opgørelse → Hent månedsbackup) kan importeres direkte for at genskabe brugere og tildelinger.
+        Det er trygt at importere den samme fil igen.</li>
+    </ul>
+  </details>
+</div>
 {% endblock %}

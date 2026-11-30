@@ -210,6 +210,9 @@ body::before { content: ""; position: fixed; z-index: 0; pointer-events: none; l
   background: url(logo.png) center / contain no-repeat; opacity: .07; }
 header.top, main { position: relative; z-index: 1; }
 
+.import-aendringer { max-height: 420px; overflow: auto; margin: 10px 0; padding-left: 22px; }
+.import-aendringer li { margin: 2px 0; }
+
 /* ---------------------------------------------------------------- Min side: enkel visning */
 .side-hoved { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .side-hoved h1 { margin: 0; }

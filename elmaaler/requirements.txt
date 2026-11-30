@@ -3,3 +3,4 @@ waitress==3.0.*
 requests==2.32.*
 tzdata
 reportlab==4.*
+openpyxl==3.1.*

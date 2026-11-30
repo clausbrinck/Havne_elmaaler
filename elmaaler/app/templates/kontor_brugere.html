@@ -2,7 +2,7 @@
 {% import "_rolle.html" as rl %}
 {% block titel %}Brugere{% endblock %}
 {% block indhold %}
-<div class="maaler-hoved"><h1>Brugere</h1><span class="linje" style="display:flex;gap:8px"><a class="knap sek" href="{{ url_for('kontor_ubrugte') }}">Målere der ikke er i brug</a><a class="knap sek" href="{{ url_for('kontor_import') }}">Importér fra CSV</a></span></div>
+<div class="maaler-hoved"><h1>Brugere</h1><span class="linje" style="display:flex;gap:8px"><a class="knap sek" href="{{ url_for('kontor_ubrugte') }}">Målere der ikke er i brug</a><a class="knap sek" href="{{ url_for('kontor_import') }}">Importér fra Excel/CSV</a></span></div>
 
 <div class="kort">
   <details {{ 'open' if not brugere }}>
@@ -43,8 +43,8 @@
     <span class="valg-knapper">
       <a class="knap sek" href="{{ url_for('kontor_brugere_udskriv') }}" target="_blank" data-eksport
         title="Udskriv de valgte brugere – eller alle viste, hvis ingen er valgt">🖨 Udskriv liste</a>
-      <a class="knap sek" href="{{ url_for('kontor_brugere_csv') }}" data-eksport
-        title="Hent de valgte brugere som CSV (Excel) – eller alle viste, hvis ingen er valgt">⬇ Hent CSV</a>
+      <a class="knap sek" href="{{ url_for('kontor_brugere_xlsx') }}" data-eksport
+        title="Hent de valgte brugere som Excel – eller alle viste, hvis ingen er valgt. Arket kan rettes og importeres igen">⬇ Hent Excel</a>
       <button type="button" class="sek" data-kraever-valg disabled data-aabn="besked-boks">✎ Skriv besked til valgte</button>
       <button data-kraever-valg disabled
         data-bekraeft="Send invitation (link til at vælge adgangskode) til de valgte brugere?">✉ Send invitation til valgte</button></span>

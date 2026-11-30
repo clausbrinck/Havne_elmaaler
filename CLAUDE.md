@@ -13,7 +13,7 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
 ```
 
 - Én Python-proces: Flask-app serveret af waitress + én baggrundstråd (`jobs.koer`).
-- Afhængigheder bevidst minimale: flask, waitress, requests, tzdata, reportlab (kun PDF-rapporten). Ingen JS-biblioteker,
+- Afhængigheder bevidst minimale: flask, waitress, requests, tzdata, reportlab (kun PDF-rapporten), openpyxl (kun brugerlisten som Excel). Ingen JS-biblioteker,
   ingen CDN (kører på lokalt net). Grafer: `gr.panel(...)` i `templates/_graf.html` tegnes som SVG af
   `static/app.js` ud fra `/api/forbrug` – Døgn/Uge/Måned/Vinter, bladr med ‹ › eller swipe, tryk på søjle = tooltip.
   Døgn er altid kl. 00–24. Medlemmer (eller `egen=1`) ser kun forbrug fra egne tildelingsperioder.
@@ -31,6 +31,7 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
 | `forbrug.py` | forbrugsberegning, forbrugsgrupper, månedsopgørelser |
 | `perioder.py` | data til periode-grafen (`/api/forbrug`): døgn pr. time, uge/måned pr. dag, vinter pr. måned |
 | `rapport.py` | CSV-udtræk og mailtekster |
+| `brugerark.py` | brugerliste som Excel (openpyxl): `skriv(rows)` til eksport, `laes(data)` til import; arket »Vejledning« forklarer kolonnerne |
 | `web.py` | alle routes: Min side (bruger), `/kontor/...` (havnekontor), `/system/...` (admin), `/hjaelp` (manualer efter rolle) |
 | `priser.py` | spotpriser (DK1, 15 min) fra Energi Data Service → tabel `spotpriser`; faste tillæg med gyldighedsdato i `pristillaeg`; `forbrug_kr()` = forbrug × (spot + tillæg). Sider: `/kontor/priser` (havnekontor, kun visning: nu/måned/dag) og System → Elpriser (admin, retter tillæg); fælles dagstabel `_pristabel.html`; JSON `/api/priser` |
 | `simulering.py`, `vedligehold.py` | debug-simuleret forbrug; DB-info, VACUUM, integritetstjek, nulstil fejlmålt forbrug |
@@ -76,8 +77,13 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
 - **Brugere-siden – flueben:** filter (`data-vis-filter` mod `tr[data-tags]`) + søgning virker sammen; generisk
   `form[data-valg]` i `app.js` (vælg viste, tæller, kun synlige sendes). Knapper: invitation (`/kontor/brugere/inviter`,
   gemmer `brugere.inviteret`) og egen besked (`/kontor/brugere/besked`, én mail pr. modtager med fælles signatur, logges).
-  Eksport: »Udskriv liste« (`/kontor/brugere/udskriv`, A4-side der åbner printdialogen) og »Hent CSV« (`/kontor/brugere.csv`,
-  én linje pr. aktiv måler, kolonner som import) – valgte brugere, ellers alle viste (`?id=1,2,3`; uden id = alle).
+  Eksport: »Udskriv liste« (`/kontor/brugere/udskriv`, A4-side der åbner printdialogen) og »Hent Excel« (`/kontor/brugere.xlsx`,
+  én linje pr. aktiv/kommende måler) – valgte brugere, ellers alle viste (`?id=1,2,3`; uden id = alle).
+- **Import** (`/kontor/import`, Excel eller CSV): trin 1 kører alt i én transaktion (SAVEPOINT pr. linje) og ruller tilbage –
+  viser ændringslisten; filen gemmes i `DATA_DIR/import/<token>` til »Gennemfør import« (trin 2 gemmer). Linjer med `id`
+  (Excel-eksporten) opdaterer brugeren (email/navn/telefon/rolle/aktiv; står brugeren på flere linjer, vinder den rettede værdi)
+  og `tildeling` styrer måleren: ny `maaler` = flyt pr. i dag (eller ny start_dato), `slut_dato` = fjern. Uden `id` som før
+  (email-match, kun telefon opdateres) – månedsbackup kan stadig importeres. Rollereglerne som på brugersiden.
 - **Forbrugsrapport på mail:** Min side → `/min-side/rapport` (`rapport.bruger_periode`), tekst + CSV pr. dag,
   maks 5 pr. bruger pr. time.
 - **Månedsbackup** (`maanedsbackup.py`): CSV pr. måned med pr. måler/tildeling bruger, rolle, båd, start/slut_dato,

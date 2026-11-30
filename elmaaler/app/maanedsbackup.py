@@ -4,7 +4,7 @@ Pr. måler og tildeling i måneden: bruger (email, navn, telefon, rolle), båd, 
 perioden i måneden, tællerstand ved start og slut og forbrug (kWh) med gruppe og pris. Målere med aflæsninger
 men uden tildeling er også med (tællerstanden), og til sidst brugere uden måler.
 
-Filen kan importeres direkte under Brugere → Importér fra CSV (kolonnerne maaler, placering, email, navn,
+Filen kan importeres direkte under Brugere → Importér fra Excel/CSV (kolonnerne maaler, placering, email, navn,
 telefon, baad, start_dato, slut_dato, rolle), så brugere og tildelinger genskabes. Tællerstandene viser,
 hvor målerne stod, så forbruget efter backuppen kan beregnes ud fra målerens egen tæller.
 """
@@ -113,7 +113,7 @@ def mailtekst(maaned):
             "Filen indeholder pr. måler: bruger, båd, tildelingens start/slut, tællerstand ved start og slut af "
             "måneden og forbrug i kWh med gruppe og pris.\n\n"
             "GEM DENNE MAIL. Hvis systemet og alle backups går tabt, kan filen importeres under "
-            "Brugere → Importér fra CSV i et nyt system. Så genskabes brugere og tildelinger, og tællerstandene "
+            "Brugere → Importér fra Excel/CSV i et nyt system. Så genskabes brugere og tildelinger, og tællerstandene "
             "viser, hvor målerne stod ved månedens slutning.\n")
 
 

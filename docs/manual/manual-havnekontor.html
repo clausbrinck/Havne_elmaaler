@@ -134,7 +134,7 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
 <div class="billede bred">
   <img src="billeder/kontor-brugere.png">
   <ol class="tal">
-    <li><b>Importér fra CSV</b> – mange medlemmer og målere på én gang fra et regneark.</li>
+    <li><b>Importér fra Excel/CSV</b> – mange medlemmer og målere på én gang fra et regneark.</li>
     <li><b>Målere der ikke er i brug</b> – find og frigiv tildelte målere uden forbrug.</li>
     <li><b>Opret bruger</b> – e-mail, navn, telefon og evt. måler og båd med det samme. Sæt flueben ved <i>Send invitation</i>, så medlemmet selv vælger adgangskode.</li>
     <li><b>Søg</b> på navn, e-mail, båd eller målernummer. Klik på et navn for at åbne medlemmet.</li>
@@ -152,6 +152,9 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
     <li><b>Send besked</b> – du bliver spurgt, før noget sendes, og kan se hvor mange der er valgt.</li>
   </ol>
 </div>
+<div class="info"><b>Udskriv eller hent som Excel</b><i>🖨 Udskriv liste</i> åbner en A4-liste (navn, e-mail, telefon, målere, både,
+  rolle, status), som kan printes eller gemmes som PDF. <i>⬇ Hent Excel</i> giver et regneark, der kan rettes og indlæses igen
+  (se <i>Ret mange brugere i Excel</i> herunder). Begge tager de valgte brugere – eller alle viste, hvis ingen er valgt.</div>
 <div class="tip"><b>Hver modtager får sin egen mail</b>Ingen kan se de andres e-mailadresser. Kun brugere, der er vist på skærmen, får mailen – også selvom de var valgt før, du søgte. Inaktive brugere springes over. Beskeden noteres i loggen.</div>
 <div class="billede bred">
   <img src="billeder/kontor-bruger.png">
@@ -164,17 +167,25 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
 </div>
 <div class="info"><b>Roller</b>Havnekontoret kan give rollerne <i>bruger</i> og <i>kontor</i>. Kun en systemadministrator kan give rollen <i>admin</i>, og havnekontoret kan ikke ændre en systemadministrators konto.</div>
 
-<h2>Importér fra regneark</h2>
+<h2>Ret mange brugere i Excel</h2>
 <div class="billede bred">
   <img src="billeder/kontor-import.png">
   <ol class="tal">
-    <li><b>Format:</b> første linje er kolonnenavne. Hver linje skal have <code>maaler</code> eller <code>email</code>.
-      En linje med e-mail men uden målernummer opretter kun medlemmet – måleren kan tildeles senere. Gem fra Excel som <i>CSV UTF-8</i>.</li>
-    <li>Vælg filen.</li>
+    <li><b>Hent Excel</b> på Brugere-siden, ret i arket og gem det (.xlsx). Fanen <i>Vejledning</i> i arket forklarer kolonnerne.
+      Du kan rette navn, e-mail, telefon, båd, rolle og aktiv, flytte et medlem til en anden måler (ret <code>maaler</code>),
+      fjerne en måler (skriv en dato i <code>slut_dato</code>) og tilføje nye linjer med nye medlemmer eller målere.</li>
+    <li>Vælg filen. Et almindeligt regneark som CSV (første linje er kolonnenavne, hver linje har <code>maaler</code> eller
+      <code>email</code>) og månedsbackuppen kan også indlæses.</li>
     <li>Sæt flueben, hvis nye medlemmer skal have en invitation på e-mail.</li>
+    <li><b>Vis ændringer</b> – der gemmes intet endnu. Du ser en liste over alt, hvad der vil ske, og evt. linjer med fejl.
+      Ser listen rigtig ud, så tryk <b>Gennemfør import</b>.</li>
   </ol>
 </div>
-<div class="tip"><b>Trygt at importere igen</b>Findes e-mailen allerede, opdateres kun telefonnummeret (navnet ændres ikke). Har medlemmet allerede måleren, sker der intet. To linjer med samme e-mail bliver én bruger – fx med to målere.</div>
+<div class="vigtigt"><b>Ret ikke de grå kolonner</b><code>id</code> og <code>tildeling</code> fortæller systemet, hvilket medlem og
+  hvilken måler linjen hører til. Sletter du en linje i arket, sker der ingenting – en måler fjernes kun med <code>slut_dato</code>.</div>
+<div class="tip"><b>Trygt at importere igen</b>Indlæser du den samme fil to gange, sker der intet anden gang. I en CSV-fil uden
+  <code>id</code> genbruges et medlem med samme e-mail, og kun telefonnummeret opdateres. To linjer med samme e-mail bliver én
+  bruger – fx med to målere.</div>
 
 <h2>Målere der ikke er i brug</h2>
 <div class="billede bred">
@@ -212,7 +223,7 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
   <b>tællerstanden ved start og slut</b> af måneden og forbruget i kWh med gruppe og pris. Til sidst står brugere uden måler.
   På <b>Opgørelse</b> kan du hente den for en hvilken som helst måned (<i>Hent månedsbackup</i>) eller sende den igen (<i>Send på mail nu</i>).</p>
 <div class="tip"><b>Gem mailene</b>Månedsbackuppen er nødløsningen, hvis serveren og alle andre backups går tabt. Filen kan importeres
-  direkte under <b>Brugere → Importér fra CSV</b> i et nyt system, så alle medlemmer og tildelinger kommer tilbage. Brug den
+  direkte under <b>Brugere → Importér fra Excel/CSV</b> i et nyt system, så alle medlemmer og tildelinger kommer tilbage. Brug den
   nyeste månedsbackup. Mailene er også dokumentation for afregningen, så læg dem i en mappe og slet dem ikke.</div>
 <div class="vigtigt"><b>Forbrug uden tildelt bruger</b>Står der rækker med <i>(ikke tildelt)</i>, har en måler haft forbrug uden en båd. Tildel måleren pr. den rigtige startdato og genberegn måneden – ellers kan forbruget ikke opkræves.</div>
 
