@@ -58,7 +58,16 @@ def dag_grænser(d: date):
 
 
 def parse_dato(s: str) -> date:
-    return date.fromisoformat(s.strip())
+    """ÅÅÅÅ-MM-DD (datofelter) – eller DD-MM-ÅÅÅÅ / DD.MM.ÅÅÅÅ / DD/MM/ÅÅÅÅ (fx fra Excel/CSV)."""
+    s = s.strip()
+    try:
+        return date.fromisoformat(s)
+    except ValueError:
+        for skille in "-./":
+            dele = s.split(skille)
+            if len(dele) == 3 and all(d.isdigit() for d in dele) and len(dele[2]) == 4:
+                return date(int(dele[2]), int(dele[1]), int(dele[0]))
+        raise ValueError(f"Ugyldig dato: '{s}' (skriv fx 01-12-2026)") from None
 
 
 def fmt_tid(ts):

@@ -12,7 +12,7 @@ from functools import wraps
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import (backup, bestyrelse, collector, config, db, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
+from . import (backup, bestyrelse, brugerark, collector, config, db, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
                sikkerhed, simulering, vedligehold)
 from .tid import (nu, i_dag, maaned_str, maaned_grænser, maaned_navn, naeste_maaned, forrige_maaned,
                   parse_dato, dato_ts, fmt_tid, fmt_dato, siden, lokal)
@@ -720,14 +720,70 @@ def kontor_brugere():
             flash(str(e), "fejl")
         return redirect(url_for("kontor_brugere"))
     with db.db() as c:
-        brugere = c.execute(
-            "SELECT b.*, (SELECT GROUP_CONCAT(printf('%03d', t.maaler_id), ', ') FROM tildelinger t "
-            "  WHERE t.bruger_id=b.id AND t.start_ts<=?1 AND (t.slut_ts IS NULL OR t.slut_ts>?1)) maalere, "
-            "(SELECT GROUP_CONCAT(NULLIF(t.baad, ''), ', ') FROM tildelinger t "
-            "  WHERE t.bruger_id=b.id AND t.start_ts<=?1 AND (t.slut_ts IS NULL OR t.slut_ts>?1)) baade "
-            "FROM brugere b ORDER BY CASE b.rolle WHEN 'admin' THEN 0 WHEN 'kontor' THEN 1 ELSE 2 END, "
-            "b.navn COLLATE NOCASE, b.email", (nu(),)).fetchall()
+        brugere = _brugerliste(c)
     return render_template("kontor_brugere.html", brugere=brugere, i_dag=i_dag().isoformat())
+
+
+_AKTIV_TILD = "t.bruger_id=b.id AND t.start_ts<=?1 AND (t.slut_ts IS NULL OR t.slut_ts>?1)"
+_BRUGER_ORDEN = "CASE b.rolle WHEN 'admin' THEN 0 WHEN 'kontor' THEN 1 ELSE 2 END, b.navn COLLATE NOCASE, b.email"
+
+
+def _valgte_ids():
+    """Bruger-id'er fra ?id=1,2,3 (valgte/viste på Brugere-siden); None = alle."""
+    ids = [int(x) for x in request.args.get("id", "").split(",") if x.strip().isdigit()]
+    return ids or None
+
+
+def _brugerliste(c, ids=None):
+    """Brugere med deres aktive målere og både (én række pr. bruger)."""
+    hvor = f"WHERE b.id IN ({','.join('?' * len(ids))}) " if ids else ""
+    return c.execute(
+        f"SELECT b.*, (SELECT GROUP_CONCAT(printf('%03d', t.maaler_id), ', ') FROM tildelinger t WHERE {_AKTIV_TILD}) maalere, "
+        f"(SELECT GROUP_CONCAT(NULLIF(t.baad, ''), ', ') FROM tildelinger t WHERE {_AKTIV_TILD}) baade "
+        f"FROM brugere b {hvor}ORDER BY {_BRUGER_ORDEN}", (nu(), *(ids or ()))).fetchall()
+
+
+def _bruger_status(b):
+    if not b["aktiv"]:
+        return "inaktiv"
+    if not b["pw_hash"]:
+        return "inviteret, ingen kode" if b["inviteret"] else "ingen kode"
+    return "aktiv"
+
+
+@app.route("/kontor/brugere/udskriv")
+@kontor_kraevet
+def kontor_brugere_udskriv():
+    """Udskriftsvenlig brugerliste (A4) – de valgte/viste brugere fra Brugere-siden, ellers alle."""
+    ids = _valgte_ids()
+    with db.db() as c:
+        brugere = _brugerliste(c, ids)
+    return render_template("kontor_brugere_udskriv.html", brugere=brugere, status=_bruger_status,
+                           udvalg=bool(ids), udskrevet=fmt_tid(nu()))
+
+
+@app.route("/kontor/brugere.xlsx")
+@kontor_kraevet
+def kontor_brugere_xlsx():
+    """Brugerliste som Excel – én linje pr. aktiv måler (brugere uden måler får én linje).
+    Kan rettes i Excel og indlæses igen under Importér."""
+    ids = _valgte_ids()
+    hvor = f"WHERE b.id IN ({','.join('?' * len(ids))}) " if ids else ""
+    with db.db() as c:
+        rows = c.execute(
+            f"SELECT b.*, t.id tid, t.maaler_id, t.baad tbaad, t.start_dato, t.slut_dato, m.placering FROM brugere b "
+            f"LEFT JOIN tildelinger t ON t.bruger_id=b.id AND (t.slut_ts IS NULL OR t.slut_ts>?1) "   # aktive + kommende
+            f"LEFT JOIN maalere m ON m.id=t.maaler_id "
+            f"{hvor}ORDER BY {_BRUGER_ORDEN}, t.maaler_id", (nu(), *(ids or ()))).fetchall()
+    data = brugerark.skriv([{
+        "id": r["id"], "tildeling": r["tid"], "maaler": r["maaler_id"], "placering": r["placering"],
+        "email": r["email"], "navn": r["navn"], "baad": r["tbaad"], "telefon": r["telefon"],
+        "start_dato": r["start_dato"], "slut_dato": r["slut_dato"], "rolle": r["rolle"],
+        "aktiv": "ja" if r["aktiv"] else "nej", "status": _bruger_status(r),
+        "sidste_login": fmt_tid(r["sidste_login"]) if r["sidste_login"] else ""} for r in rows],
+        udskrevet=fmt_tid(nu()))
+    return Response(data, mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f"attachment; filename=brugere-{i_dag().isoformat()}.xlsx"})
 
 
 @app.route("/kontor/brugere/inviter", methods=["POST"])
@@ -1324,71 +1380,251 @@ def system_debug():
                            i_dag=idag.isoformat(), maaned_start=idag.replace(day=1).isoformat())
 
 
+_ROLLE_ALIAS = {"medlem": "bruger", "havnekontor": "kontor", "systemadministrator": "admin", "systemadmin": "admin"}
+_JA, _NEJ = {"ja", "j", "1", "x", "yes", "true", "sand"}, {"nej", "n", "0", "no", "false", "falsk"}
+
+
+def _import_mappe():
+    m = os.path.join(config.DATA_DIR, "import")
+    os.makedirs(m, exist_ok=True)
+    for navn in os.listdir(m):   # ryd op i filer fra afbrudte importer
+        sti = os.path.join(m, navn)
+        if os.path.getmtime(sti) < nu() - 86400:
+            os.remove(sti)
+    return m
+
+
+def _import_raekker(data):
+    """Excel (.xlsx) eller CSV (; eller ,) → [(linjenr, {kolonne: tekst})]."""
+    if data[:2] == b"PK":
+        return brugerark.laes(data)
+    try:
+        tekst = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        tekst = data.decode("cp1252", errors="replace")   # Excel "CSV (semikolonsepareret)"
+    dialekt = ";" if tekst.count(";") >= tekst.count(",") else ","
+    return [(i, {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()})
+            for i, r in enumerate(csv.DictReader(io.StringIO(tekst), delimiter=dialekt), start=2)]
+
+
+def _bnavn(b):
+    return b["navn"] or b["email"]
+
+
+def _import_bruger(c, bid_s, linjer, aendr):
+    """Brugerfelter fra Excel-eksporten (linjer med id). Står brugeren på flere linjer, vinder den rettede værdi."""
+    b = c.execute("SELECT * FROM brugere WHERE id=?", (int(bid_s),)).fetchone() if bid_s.isdigit() else None
+    if not b:
+        raise ValueError(f"bruger-id '{bid_s}' findes ikke (lad id være tom for en ny bruger)")
+    nu_v = {"email": b["email"], "navn": b["navn"], "telefon": b["telefon"], "rolle": b["rolle"],
+            "aktiv": "ja" if b["aktiv"] else "nej"}
+    nyt = {}
+    for felt, v0 in nu_v.items():
+        if not all(felt in r for _, r in linjer):
+            continue   # kolonnen er ikke med i filen
+        vaerdier = set()
+        for _, r in linjer:
+            v = r[felt].strip()
+            if felt == "email":
+                v = v.lower()
+            elif felt == "rolle":
+                v = _ROLLE_ALIAS.get(v.lower(), v.lower())
+            elif felt == "aktiv":
+                v = "ja" if v.lower() in _JA else "nej" if v.lower() in _NEJ else v.lower()
+            if v or felt in ("navn", "telefon"):   # tom email/rolle/aktiv = uændret
+                vaerdier.add(v)
+        if len(vaerdier) > 1:
+            vaerdier.discard(v0)
+        if len(vaerdier) > 1:
+            raise ValueError(f"forskellige værdier i {felt} for samme bruger ({', '.join(sorted(vaerdier))})")
+        if vaerdier and (v := vaerdier.pop()) != v0:
+            nyt[felt] = v
+    if not nyt:
+        return
+    if er_admin(b) and not er_admin(g.bruger):
+        raise ValueError("kun en systemadministrator kan ændre en systemadministrators konto")
+    if "rolle" in nyt:
+        if nyt["rolle"] not in ROLLER:
+            raise ValueError(f"ukendt rolle '{nyt['rolle']}' (brug bruger, kontor eller admin)")
+        if nyt["rolle"] == "admin" and not er_admin(g.bruger):
+            raise ValueError("kun en systemadministrator kan give admin-rollen")
+    if "aktiv" in nyt and nyt["aktiv"] not in ("ja", "nej"):
+        raise ValueError(f"aktiv skal være ja eller nej (ikke '{nyt['aktiv']}')")
+    if b["id"] == g.bruger["id"] and ("rolle" in nyt or nyt.get("aktiv") == "nej"):
+        raise ValueError("du kan ikke ændre din egen rolle eller gøre dig selv inaktiv")
+    if "email" in nyt:
+        if not EMAIL_RE.match(nyt["email"]):
+            raise ValueError(f"ugyldig email: {nyt['email']}")
+        if c.execute("SELECT 1 FROM brugere WHERE email=? AND id<>?", (nyt["email"], b["id"])).fetchone():
+            raise ValueError(f"{nyt['email']} bruges allerede af en anden bruger")
+    for felt, v in nyt.items():
+        c.execute(f"UPDATE brugere SET {felt}=? WHERE id=?", ((1 if v == "ja" else 0) if felt == "aktiv" else v, b["id"]))
+    aendr.append(f"{_bnavn(b)}: " + ", ".join(f"{f} »{nu_v[f]}« → »{v}«" for f, v in nyt.items()))
+
+
+def _import_linje(c, r, aendr, res):
+    """Målere/tildelinger (og nye brugere) for én linje."""
+    nr_s = r.get("maaler") or r.get("måler") or ""
+    try:
+        nr = int(float(nr_s.replace(",", "."))) if nr_s else 0
+    except ValueError:
+        raise ValueError(f"målernummer '{nr_s}' er ikke et tal") from None
+    bid_s, tid_s = r.get("id", ""), r.get("tildeling", "")
+    if not nr and not r.get("email") and not bid_s:
+        raise ValueError("hverken målernummer eller email")
+    if nr and not 1 <= nr <= config.METER_COUNT:
+        raise ValueError(f"målernummer '{nr}' findes ikke")
+    if nr and r.get("placering") and er_admin(g.bruger):   # måleropsætning er systemadministration
+        m = c.execute("SELECT placering FROM maalere WHERE id=?", (nr,)).fetchone()
+        if m["placering"] != r["placering"].upper():
+            c.execute("UPDATE maalere SET placering=? WHERE id=?", (r["placering"].upper(), nr))
+            aendr.append(f"Måler {nr:03d}: placering »{m['placering']}« → »{r['placering'].upper()}«")
+    if bid_s:
+        b = c.execute("SELECT * FROM brugere WHERE id=?", (int(bid_s),)).fetchone()
+    elif r.get("email"):
+        b, ny = _find_eller_opret_bruger(c, r["email"], r.get("navn", ""))
+        c.execute("UPDATE brugere SET telefon=COALESCE(NULLIF(?,''), telefon) WHERE id=?", (r.get("telefon", ""), b["id"]))
+        if ny:
+            res["nye"] += 1
+            res["nye_id"].append(b["id"])
+            rolle = _ROLLE_ALIAS.get(r.get("rolle", "").lower(), r.get("rolle", "").lower())
+            if rolle in ("kontor", "admin") and (rolle == "kontor" or er_admin(g.bruger)):
+                c.execute("UPDATE brugere SET rolle=? WHERE id=?", (rolle, b["id"]))   # fx genskabelse
+            aendr.append(f"Ny bruger: {b['email']}" + (f" ({b['navn']})" if b["navn"] else ""))
+    else:
+        return   # kun placering
+    baad = (r.get("baad") or r.get("båd") or "").strip()
+    start_s, slut_s = r.get("start_dato", ""), r.get("slut_dato", "")
+    t = None
+    if tid_s:   # linje fra Excel-eksporten: en bestemt tildeling
+        t = c.execute("SELECT * FROM tildelinger WHERE id=?", (int(tid_s) if tid_s.isdigit() else 0,)).fetchone()
+        if not t or t["bruger_id"] != b["id"]:
+            raise ValueError("tildelingen hører ikke til brugeren – ret ikke i kolonnerne id og tildeling")
+        if not nr:
+            raise ValueError("målernummer mangler – skriv i stedet en dato i slut_dato for at fjerne måleren")
+        start = parse_dato(start_s) if start_s else None
+        if nr != t["maaler_id"]:   # flyt brugeren til en anden måler
+            start = start if start and start.isoformat() != t["start_dato"] else i_dag()
+            if not (t["slut_ts"] is not None and t["slut_dato"] == start.isoformat()):   # ikke allerede afsluttet (fx byt)
+                _fjern_tildeling(c, t["id"], start)
+            _tildel(c, nr, b["id"], start, baad)
+            aendr.append(f"{_bnavn(b)}: måler {t['maaler_id']:03d} → {nr:03d} pr. {fmt_dato(start)}")
+            return
+        if start and start.isoformat() != t["start_dato"]:
+            raise ValueError("start_dato på en eksisterende måler kan ikke ændres her")
+        if "baad" in r and baad != t["baad"]:
+            c.execute("UPDATE tildelinger SET baad=? WHERE id=?", (baad, t["id"]))
+            aendr.append(f"{_bnavn(b)}, måler {nr:03d}: båd »{t['baad']}« → »{baad}«")
+    elif nr:   # ny tildeling – eller den samme igen (fx samme fil eller månedsbackup importeret igen)
+        start = parse_dato(start_s or i_dag().isoformat())
+        t = c.execute("SELECT * FROM tildelinger WHERE maaler_id=? AND bruger_id=? AND start_dato=?",
+                      (nr, b["id"], start.isoformat())).fetchone() if start_s else None
+        aktiv = forbrug.aktive_tildelinger(c, maaler_id=nr)
+        if not t and aktiv and aktiv[0]["bruger_id"] == b["id"]:
+            t = aktiv[0]
+        if not t:
+            _tildel(c, nr, b["id"], start, baad)
+            t = c.execute("SELECT * FROM tildelinger WHERE maaler_id=? ORDER BY start_ts DESC LIMIT 1", (nr,)).fetchone()
+            aendr.append(f"{_bnavn(b)}: får måler {nr:03d} pr. {fmt_dato(start)}" + (f" (båd {baad})" if baad else "")
+                         + (f" – {aktiv[0]['navn'] or aktiv[0]['email']} mister den" if aktiv else ""))
+        elif baad and baad != t["baad"]:
+            c.execute("UPDATE tildelinger SET baad=? WHERE id=?", (baad, t["id"]))
+            aendr.append(f"{_bnavn(b)}, måler {nr:03d}: båd »{t['baad']}« → »{baad}«")
+    if t and slut_s:
+        slut = parse_dato(slut_s)
+        if t["slut_dato"] != slut.isoformat():
+            if t["slut_ts"] is not None and t["slut_ts"] <= nu():
+                raise ValueError(f"måler {t['maaler_id']:03d} er allerede fjernet fra brugeren")
+            _fjern_tildeling(c, t["id"], slut)
+            aendr.append(f"{_bnavn(b)}: måler {t['maaler_id']:03d} fjernes pr. {fmt_dato(slut)}")
+
+
+def _importer(raekker, gem):
+    """Kør importen i én transaktion. gem=False: vis kun hvad der ville ske (alt rulles tilbage)."""
+    res = {"ok": 0, "nye": 0, "nye_id": [], "fejl": [], "aendr": [], "linjer": len(raekker)}
+    pr_id = {}
+    for i, r in raekker:
+        if r.get("id"):
+            pr_id.setdefault(r["id"], []).append((i, r))
+    c = db.connect()
+    try:
+        c.execute("BEGIN IMMEDIATE")
+
+        def trin(linjer_txt, f, *a):
+            c.execute("SAVEPOINT linje")
+            try:
+                f(c, *a)
+                c.execute("RELEASE linje")
+                return True
+            except Exception as e:  # noqa: BLE001
+                c.execute("ROLLBACK TO linje")
+                c.execute("RELEASE linje")
+                res["fejl"].append(f"Linje {linjer_txt}: {e if isinstance(e, ValueError) else 'kunne ikke gemmes (' + str(e) + ')'}")
+                return False
+
+        fejl_id = {bid for bid, linjer in pr_id.items()
+                   if not trin(", ".join(str(i) for i, _ in linjer), _import_bruger, bid, linjer, res["aendr"])}
+        for i, r in raekker:
+            if r.get("id") in fejl_id:
+                continue
+            if trin(str(i), _import_linje, r, res["aendr"], res):
+                res["ok"] += 1
+        if gem:
+            db.log("import", f"Import af {g.bruger['email']}: {res['ok']} linjer ok, {len(res['fejl'])} fejl, "
+                   f"{len(res['aendr'])} ændringer", c)
+            c.commit()
+        else:
+            c.rollback()
+    finally:
+        c.close()
+    return res
+
+
 @app.route("/kontor/import", methods=["GET", "POST"])
 @kontor_kraevet
 def kontor_import():
-    """CSV med kolonnerne: maaler;placering;email;navn;baad;telefon;start_dato (+ valgfrit slut_dato, rolle).
-    Kræver maaler eller email; email uden maaler opretter kun brugeren. Månedsbackuppen kan importeres direkte."""
-    resultat = None
+    """Excel (fra Brugere → Hent Excel) eller CSV med kolonnerne maaler;placering;email;navn;baad;telefon;start_dato
+    (+ valgfrit slut_dato, rolle). Første trin viser kun ændringerne; »Gennemfør import« gemmer dem."""
+    resultat, fil_id, filnavn = None, None, ""
     if request.method == "POST":
-        f = request.files.get("fil")
-        if not f:
-            flash("Vælg en fil.", "fejl")
+        mappe = _import_mappe()
+        fil_id = request.form.get("fil_id", "")
+        if fil_id:   # trin 2: gennemfør den viste import
+            if not re.fullmatch(r"[0-9a-f]{32}", fil_id) or not os.path.exists(os.path.join(mappe, fil_id)):
+                flash("Importen er udløbet – vælg filen igen.", "fejl")
+                return redirect(url_for("kontor_import"))
+            with open(os.path.join(mappe, fil_id), "rb") as fh:
+                data = fh.read()
+            os.remove(os.path.join(mappe, fil_id))
+            filnavn = request.form.get("filnavn", "")
+        else:
+            f = request.files.get("fil")
+            if not f or not f.filename:
+                flash("Vælg en fil.", "fejl")
+                return redirect(url_for("kontor_import"))
+            data, filnavn = f.read(), f.filename
+        try:
+            raekker = _import_raekker(data)
+        except ValueError as e:
+            flash(str(e), "fejl")
             return redirect(url_for("kontor_import"))
-        tekst = f.read().decode("utf-8-sig", errors="replace")
-        dialekt = ";" if tekst.count(";") >= tekst.count(",") else ","
-        rows = list(csv.DictReader(io.StringIO(tekst), delimiter=dialekt))
-        inviter = bool(request.form.get("inviter"))
-        resultat = {"ok": 0, "nye": 0, "fejl": []}
-        for i, r in enumerate(rows, start=2):
-            r = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
-            try:
-                nr = int(r.get("maaler") or r.get("måler") or 0)
-                if not nr and not r.get("email"):
-                    raise ValueError("hverken målernummer eller email")
-                if nr and not 1 <= nr <= config.METER_COUNT:
-                    raise ValueError(f"målernummer '{nr}' findes ikke")
+        gem = bool(fil_id)
+        resultat = _importer(raekker, gem)
+        resultat["gemt"] = gem
+        if gem:
+            if request.form.get("inviter") and resultat["nye_id"]:
                 with db.db() as c:
-                    if nr and r.get("placering") and er_admin(g.bruger):   # måleropsætning er systemadministration
-                        c.execute("UPDATE maalere SET placering=? WHERE id=?", (r["placering"].upper(), nr))
-                    if r.get("email"):
-                        b, ny = _find_eller_opret_bruger(c, r["email"], r.get("navn", ""))
-                        baad = r.get("baad") or r.get("båd") or ""
-                        c.execute("UPDATE brugere SET telefon=COALESCE(NULLIF(?,''), telefon) WHERE id=?",
-                                  (r.get("telefon", ""), b["id"]))
-                        resultat["nye"] += ny
-                        rolle = r.get("rolle", "")
-                        if ny and rolle in ROLLER and rolle != "bruger" and er_admin(g.bruger):
-                            c.execute("UPDATE brugere SET rolle=? WHERE id=?", (rolle, b["id"]))   # fx genskabelse
-                        if nr:   # uden målernummer oprettes kun brugeren – måler tildeles senere
-                            start = parse_dato(r.get("start_dato") or i_dag().isoformat())
-                            # samme tildeling findes allerede (fx samme fil eller månedsbackup importeret igen)
-                            t = c.execute("SELECT * FROM tildelinger WHERE maaler_id=? AND bruger_id=? AND start_dato=?",
-                                          (nr, b["id"], start.isoformat())).fetchone() if r.get("start_dato") else None
-                            aktiv = forbrug.aktive_tildelinger(c, maaler_id=nr)
-                            if not t and aktiv and aktiv[0]["bruger_id"] == b["id"]:
-                                t = aktiv[0]
-                            if not t:
-                                _tildel(c, nr, b["id"], start, baad)
-                                t = c.execute("SELECT * FROM tildelinger WHERE maaler_id=? ORDER BY start_ts DESC "
-                                              "LIMIT 1", (nr,)).fetchone()
-                            elif baad:
-                                c.execute("UPDATE tildelinger SET baad=? WHERE id=?", (baad, t["id"]))
-                            if r.get("slut_dato") and t["slut_ts"] is None:   # afsluttet tildeling (månedsbackup)
-                                slut = parse_dato(r["slut_dato"])
-                                if dato_ts(slut) <= t["start_ts"]:
-                                    raise ValueError("slut_dato skal være efter start_dato")
-                                c.execute("UPDATE tildelinger SET slut_dato=?, slut_ts=? WHERE id=?",
-                                          (slut.isoformat(), dato_ts(slut), t["id"]))
-                if r.get("email") and inviter and ny:
-                    with db.db() as c:
-                        b = c.execute("SELECT * FROM brugere WHERE id=?", (b["id"],)).fetchone()
+                    nye = c.execute(f"SELECT * FROM brugere WHERE id IN ({','.join('?' * len(resultat['nye_id']))})",
+                                    resultat["nye_id"]).fetchall()
+                for b in nye:
                     _send_link(b, "invitation")
-                resultat["ok"] += 1
-            except Exception as e:  # noqa: BLE001
-                resultat["fejl"].append(f"Linje {i}: {e}")
-        db.log("import", f"CSV-import af {g.bruger['email']}: {resultat['ok']} ok, {len(resultat['fejl'])} fejl")
-    return render_template("kontor_import.html", resultat=resultat)
+            fil_id = None
+        else:
+            fil_id = secrets.token_hex(16)
+            with open(os.path.join(mappe, fil_id), "wb") as fh:
+                fh.write(data)
+    return render_template("kontor_import.html", resultat=resultat, fil_id=fil_id, filnavn=filnavn,
+                           inviter=bool(request.form.get("inviter")))
 
 
 @app.errorhandler(403)

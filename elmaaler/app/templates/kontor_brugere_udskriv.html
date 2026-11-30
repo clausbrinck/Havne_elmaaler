@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brugerliste – {{ klub }}</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  body { font: 10pt/1.35 system-ui, "Segoe UI", Arial, sans-serif; color: #000; background: #fff; margin: 0 auto; max-width: 1000px; padding: 16px; }
+  body::before { content: ""; position: fixed; z-index: -1; left: 50%; top: 50%; width: 120mm; height: 120mm;
+    transform: translate(-50%, -50%); background: url("{{ url_for('static', filename='logo.png') }}") center / contain no-repeat;
+    opacity: .06; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .hoved { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0b3a5b; padding-bottom: 6px; margin-bottom: 10px; }
+  h1 { font-size: 16pt; margin: 0; color: #0b3a5b; }
+  .lille { font-size: 9pt; color: #444; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }   /* overskrift gentages på hver side */
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #bbb; vertical-align: top; }
+  th { background: #e8eef3; font-weight: 600; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  td.nr { white-space: nowrap; }
+  .inaktiv td { color: #777; }
+  .knapper { margin-bottom: 14px; display: flex; gap: 8px; }
+  .knapper button, .knapper a { font: inherit; padding: 6px 14px; border: 1px solid #0b3a5b; border-radius: 6px;
+    background: #0b3a5b; color: #fff; cursor: pointer; text-decoration: none; }
+  .knapper a { background: #fff; color: #0b3a5b; }
+  @media print { .knapper { display: none; } body { padding: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<div class="knapper"><button onclick="window.print()">🖨 Udskriv / gem som PDF</button>
+  <a href="{{ url_for('kontor_brugere') }}">Tilbage til Brugere</a></div>
+<div class="hoved">
+  <div><h1>Brugerliste – elmålere</h1><div class="lille">{{ klub }}</div></div>
+  <div class="lille" style="text-align:right">{{ brugere | length }} bruger{{ 'e' if brugere | length != 1 }}{{ ' (udvalgte)' if udvalg }}<br>Udskrevet {{ udskrevet }}</div>
+</div>
+<table>
+  <thead><tr><th>Navn</th><th>Email</th><th>Telefon</th><th>Måler(e)</th><th>Båd(e)</th><th>Rolle</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for b in brugere %}
+    <tr class="{{ 'inaktiv' if not b.aktiv }}">
+      <td>{{ b.navn or '(uden navn)' }}</td><td>{{ b.email }}</td><td class="nr">{{ b.telefon }}</td>
+      <td>{{ b.maalere or '' }}</td><td>{{ b.baade or '' }}</td>
+      <td>{{ roller.get(b.rolle, b.rolle) if b.rolle != 'bruger' else 'Medlem' }}</td><td>{{ status(b) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7">Ingen brugere.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<script>window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 300); });</script>
+</body>
+</html>
