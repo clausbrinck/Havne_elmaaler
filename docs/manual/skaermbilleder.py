@@ -3,8 +3,12 @@
 Kræver et kørende testsystem på http://localhost:8000 med testdata (se laes-mig.md).
 Kør:  python skaermbilleder.py   → billeder i billeder/
 """
+import base64
+import io
 import json
 import os
+import urllib.request
+from datetime import date, timedelta
 import sys
 import tempfile
 import time
@@ -64,6 +68,41 @@ window.__klip = function (liste, pad) {
           height: Math.min(y1 - y0 + 2 * pad, 1150), fejl: fejl};
 };
 """
+
+def import_eksempel(e):
+    """Forbered-JS til »kontor-import-vis«: hent brugerlisten som Excel, ret lidt i den (som havnekontoret ville)
+    og indlæs den – siden viser så listen over ændringer, uden at noget gemmes."""
+    import openpyxl
+    cookie = "; ".join(f"{c['name']}={c['value']}" for c in e.kald("Network.getCookies", urls=[B])["cookies"])
+    data = urllib.request.urlopen(urllib.request.Request(B + "/kontor/brugere.xlsx", headers={"Cookie": cookie})).read()
+    wb = openpyxl.load_workbook(io.BytesIO(data))
+    ws = wb["Brugere"]
+    k = {c.value: i for i, c in enumerate(ws[1])}
+    slut = (date.today().replace(day=1) + timedelta(days=62)).replace(day=1)
+    bo = False
+    for r in ws.iter_rows(min_row=2):
+        email, maaler = r[k["email"]].value, r[k["maaler"]].value
+        if email == "hans@eksempel.dk":
+            r[k["telefon"]].value = "20 20 20 20"
+            if maaler == 159:
+                r[k["baad"]].value = "Marlin II"
+        elif email == "grete@eksempel.dk":
+            r[k["maaler"]].value = 180
+        elif email and email.startswith("bo.jensen") and not bo:
+            r[k["slut_dato"]].value, bo = slut, True
+    n = ws.max_row + 1
+    for felt, v in (("maaler", 181), ("email", "lise.holm@eksempel.dk"), ("navn", "Lise Holm"), ("baad", "Sølvpilen"),
+                    ("start_dato", date.today())):
+        ws.cell(row=n, column=k[felt] + 1, value=v)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return ("var b=atob(" + json.dumps(base64.b64encode(buf.getvalue()).decode()) + "), u=new Uint8Array(b.length);"
+            "for (var i=0;i<b.length;i++) u[i]=b.charCodeAt(i);"
+            "var fd=new FormData(); fd.append('csrf', document.querySelector('input[name=csrf]').value);"
+            "fd.append('fil', new File([u], 'brugere-" + date.today().isoformat() + ".xlsx'));"
+            "var t=await (await fetch('/kontor/import', {method:'POST', body:fd})).text();"
+            "document.body.innerHTML=new DOMParser().parseFromString(t,'text/html').body.innerHTML;")
+
 
 # hvert billede: navn, bruger, url, (bredde, højde, mobil), forbered-JS, klip-liste (None = skærmen), markeringer
 # markering: [css-selektor, tekst som elementet skal indeholde (eller ""), nummer, ("h" = nummer til højre)]
@@ -131,7 +170,7 @@ BILLEDER = [
       ["button", "Tildel måler", 4], ["button", "Fjern fra bruger", 5], ["input[name=baad]", "", 6]]),
     ("kontor-brugere", "kontor", "/kontor/brugere", PC, "", None,
      [["a.knap", "Importér fra Excel/CSV", 1], ["a.knap", "Målere der ikke er i brug", 2], ["summary", "Opret ny bruger", 3],
-      ["input[data-filter]", "", 4]]),
+      ["input[data-filter]", "", 4], ["a.knap", "Udskriv liste", 5], ["a.knap", "Hent Excel", 6]]),
     ("kontor-brugere-valg", "kontor", "/kontor/brugere", PC,
      "var s=__find('input[data-filter]'); s.value='Jensen'; s.dispatchEvent(new Event('input'));"
      "__find('button[data-vaelg=synlige]').click(); __find('[data-aabn]').click();"
@@ -147,6 +186,8 @@ BILLEDER = [
       ["button", "Fjern valgte", 4]]),
     ("kontor-import", "kontor", "/kontor/import", PC, "", None,
      [[".kort ol", "", 1], ["input[type=file]", "", 2], ["label.check", "invitation", 3], ["button", "Vis ændringer", 4]]),
+    ("kontor-import-vis", "kontor", "/kontor/import", PC, import_eksempel, [[".kort", "Det vil importen"]],
+     [[".kort p", "ændringer", 1], [".import-aendringer", "", 2], ["button", "Gennemfør import", 3]]),
     ("kontor-opgoerelse", "admin", "/kontor/opgoerelse?maaned=2026-10", PC, "", None,
      [["select", "", 1], ["a.knap", "Hent CSV", 2], ["a.knap", "Hele vinterperioden", 3], ["button", "Genberegn", 4],
       ["a.knap", "Hent månedsbackup", 5], ["input[data-filter]", "", 6]]),
@@ -212,6 +253,8 @@ def main(kun=None):
                     e.js("document.querySelector('.visning-skift button').click()")
                     time.sleep(1.8)
             e.js(MARKER_JS)
+            if callable(forbered):
+                forbered = forbered(e)
             if forbered:
                 e.js(f"(async () => {{ {forbered} }})()")
                 time.sleep(0.4)

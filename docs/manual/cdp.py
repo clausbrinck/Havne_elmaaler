@@ -12,6 +12,8 @@ import time
 import urllib.request
 
 EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+# Anden browser (fx Chrome/Chromium): sæt miljøvariablen EDGE til stien
+EDGE = os.environ.get("EDGE") or EDGE
 
 
 class WebSocket:
@@ -69,7 +71,9 @@ class Edge:
     def __init__(self, profil, port=9333):
         self.p = subprocess.Popen([EDGE, "--headless=new", f"--remote-debugging-port={port}",
                                    f"--user-data-dir={profil}", "--hide-scrollbars", "--no-first-run",
-                                   "--disable-extensions", "about:blank"],
+                                   "--disable-extensions", "--lang=da-DK"]
+                                  + (["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else [])
+                                  + ["about:blank"],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(50):
             try:

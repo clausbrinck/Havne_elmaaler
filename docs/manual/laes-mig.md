@@ -41,3 +41,9 @@ python byg.py
 
 Hvert billede og dets nummererede markeringer står i listen `BILLEDER` i `skaermbilleder.py`.
 Numrene i billederne skal passe med de nummererede punkter under billedet i html-filerne.
+
+## Uden Edge (fx Chrome eller Linux)
+
+Sæt miljøvariablen `EDGE` til stien til Chrome/Chromium, før `skaermbilleder.py` og `byg.py` køres. Findes skrifttypen
+Segoe UI ikke på maskinen, bruges en anden (fx Inter), så teksten ser lidt anderledes ud. På Linux sættes
+`LANGUAGE=da`, så filvælgeren o.l. står på dansk.
