@@ -720,14 +720,72 @@ def kontor_brugere():
             flash(str(e), "fejl")
         return redirect(url_for("kontor_brugere"))
     with db.db() as c:
-        brugere = c.execute(
-            "SELECT b.*, (SELECT GROUP_CONCAT(printf('%03d', t.maaler_id), ', ') FROM tildelinger t "
-            "  WHERE t.bruger_id=b.id AND t.start_ts<=?1 AND (t.slut_ts IS NULL OR t.slut_ts>?1)) maalere, "
-            "(SELECT GROUP_CONCAT(NULLIF(t.baad, ''), ', ') FROM tildelinger t "
-            "  WHERE t.bruger_id=b.id AND t.start_ts<=?1 AND (t.slut_ts IS NULL OR t.slut_ts>?1)) baade "
-            "FROM brugere b ORDER BY CASE b.rolle WHEN 'admin' THEN 0 WHEN 'kontor' THEN 1 ELSE 2 END, "
-            "b.navn COLLATE NOCASE, b.email", (nu(),)).fetchall()
+        brugere = _brugerliste(c)
     return render_template("kontor_brugere.html", brugere=brugere, i_dag=i_dag().isoformat())
+
+
+_AKTIV_TILD = "t.bruger_id=b.id AND t.start_ts<=?1 AND (t.slut_ts IS NULL OR t.slut_ts>?1)"
+_BRUGER_ORDEN = "CASE b.rolle WHEN 'admin' THEN 0 WHEN 'kontor' THEN 1 ELSE 2 END, b.navn COLLATE NOCASE, b.email"
+
+
+def _valgte_ids():
+    """Bruger-id'er fra ?id=1,2,3 (valgte/viste på Brugere-siden); None = alle."""
+    ids = [int(x) for x in request.args.get("id", "").split(",") if x.strip().isdigit()]
+    return ids or None
+
+
+def _brugerliste(c, ids=None):
+    """Brugere med deres aktive målere og både (én række pr. bruger)."""
+    hvor = f"WHERE b.id IN ({','.join('?' * len(ids))}) " if ids else ""
+    return c.execute(
+        f"SELECT b.*, (SELECT GROUP_CONCAT(printf('%03d', t.maaler_id), ', ') FROM tildelinger t WHERE {_AKTIV_TILD}) maalere, "
+        f"(SELECT GROUP_CONCAT(NULLIF(t.baad, ''), ', ') FROM tildelinger t WHERE {_AKTIV_TILD}) baade "
+        f"FROM brugere b {hvor}ORDER BY {_BRUGER_ORDEN}", (nu(), *(ids or ()))).fetchall()
+
+
+def _bruger_status(b):
+    if not b["aktiv"]:
+        return "inaktiv"
+    if not b["pw_hash"]:
+        return "inviteret, ingen kode" if b["inviteret"] else "ingen kode"
+    return "aktiv"
+
+
+@app.route("/kontor/brugere/udskriv")
+@kontor_kraevet
+def kontor_brugere_udskriv():
+    """Udskriftsvenlig brugerliste (A4) – de valgte/viste brugere fra Brugere-siden, ellers alle."""
+    ids = _valgte_ids()
+    with db.db() as c:
+        brugere = _brugerliste(c, ids)
+    return render_template("kontor_brugere_udskriv.html", brugere=brugere, status=_bruger_status,
+                           udvalg=bool(ids), udskrevet=fmt_tid(nu()))
+
+
+@app.route("/kontor/brugere.csv")
+@kontor_kraevet
+def kontor_brugere_csv():
+    """Brugerliste som CSV – én linje pr. aktiv måler (brugere uden måler får én linje).
+    Kolonnerne passer til Importér fra CSV."""
+    ids = _valgte_ids()
+    hvor = f"WHERE b.id IN ({','.join('?' * len(ids))}) " if ids else ""
+    with db.db() as c:
+        rows = c.execute(
+            f"SELECT b.*, t.maaler_id, t.baad tbaad, t.start_dato, m.placering FROM brugere b "
+            f"LEFT JOIN tildelinger t ON {_AKTIV_TILD} LEFT JOIN maalere m ON m.id=t.maaler_id "
+            f"{hvor}ORDER BY {_BRUGER_ORDEN}, t.maaler_id", (nu(), *(ids or ()))).fetchall()
+    buf = io.StringIO()
+    buf.write("\ufeff")   # BOM så Excel læser æøå korrekt
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["maaler", "placering", "email", "navn", "baad", "telefon", "start_dato", "rolle",
+                "status", "sidste_login", "oprettet"])
+    for r in rows:
+        w.writerow([r["maaler_id"] or "", r["placering"] or "", r["email"], r["navn"], r["tbaad"] or "",
+                    r["telefon"], r["start_dato"] or "", r["rolle"], _bruger_status(r),
+                    fmt_tid(r["sidste_login"]) if r["sidste_login"] else "",
+                    fmt_dato(r["oprettet"]) if r["oprettet"] else ""])
+    return Response(buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": f"attachment; filename=brugere-{i_dag().isoformat()}.csv"})
 
 
 @app.route("/kontor/brugere/inviter", methods=["POST"])

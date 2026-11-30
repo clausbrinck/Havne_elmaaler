@@ -41,6 +41,10 @@
     <button type="button" class="sek lille" data-vaelg="ingen">Fravælg alle</button>
     <span class="muted"><b data-valgt-antal>0</b> valgt</span>
     <span class="valg-knapper">
+      <a class="knap sek" href="{{ url_for('kontor_brugere_udskriv') }}" target="_blank" data-eksport
+        title="Udskriv de valgte brugere – eller alle viste, hvis ingen er valgt">🖨 Udskriv liste</a>
+      <a class="knap sek" href="{{ url_for('kontor_brugere_csv') }}" data-eksport
+        title="Hent de valgte brugere som CSV (Excel) – eller alle viste, hvis ingen er valgt">⬇ Hent CSV</a>
       <button type="button" class="sek" data-kraever-valg disabled data-aabn="besked-boks">✎ Skriv besked til valgte</button>
       <button data-kraever-valg disabled
         data-bekraeft="Send invitation (link til at vælge adgangskode) til de valgte brugere?">✉ Send invitation til valgte</button></span>

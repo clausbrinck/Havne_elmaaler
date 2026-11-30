@@ -114,6 +114,17 @@
     f.querySelectorAll("[data-luk]").forEach(function (k) {
       k.addEventListener("click", function () { document.getElementById(k.getAttribute("data-luk")).hidden = true; });
     });
+    // Eksport-links (udskriv/CSV): de valgte brugere, eller alle viste hvis ingen er valgt (filter/søgning)
+    f.querySelectorAll("a[data-eksport]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        var alle = f.querySelectorAll("input[type=checkbox][name='" + navn + "']");
+        var valgt = Array.prototype.filter.call(alle, function (c) { return c.checked && synlig(c); });
+        var liste = valgt.length ? valgt : Array.prototype.filter.call(alle, synlig);
+        var base = a.href.split("?")[0];
+        a.href = liste.length === alle.length ? base
+          : base + "?id=" + (liste.map(function (c) { return c.value; }).join(",") || "0");
+      });
+    });
     f.addEventListener("submit", function (e) {
       // Felter med data-paakraevet skal udfyldes, når knappen ligger i samme boks (fx beskedfeltet).
       var boks = e.submitter && e.submitter.closest("[data-felter]");

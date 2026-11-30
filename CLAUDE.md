@@ -76,6 +76,8 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
 - **Brugere-siden – flueben:** filter (`data-vis-filter` mod `tr[data-tags]`) + søgning virker sammen; generisk
   `form[data-valg]` i `app.js` (vælg viste, tæller, kun synlige sendes). Knapper: invitation (`/kontor/brugere/inviter`,
   gemmer `brugere.inviteret`) og egen besked (`/kontor/brugere/besked`, én mail pr. modtager med fælles signatur, logges).
+  Eksport: »Udskriv liste« (`/kontor/brugere/udskriv`, A4-side der åbner printdialogen) og »Hent CSV« (`/kontor/brugere.csv`,
+  én linje pr. aktiv måler, kolonner som import) – valgte brugere, ellers alle viste (`?id=1,2,3`; uden id = alle).
 - **Forbrugsrapport på mail:** Min side → `/min-side/rapport` (`rapport.bruger_periode`), tekst + CSV pr. dag,
   maks 5 pr. bruger pr. time.
 - **Månedsbackup** (`maanedsbackup.py`): CSV pr. måned med pr. måler/tildeling bruger, rolle, båd, start/slut_dato,
