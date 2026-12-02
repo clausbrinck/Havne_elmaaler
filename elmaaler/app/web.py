@@ -317,7 +317,8 @@ def min_side():
                            kategorier=forbrug.kategorier(), afregnes=forbrug.afregnes(maaned),
                            i_dag=i_dag().isoformat(), maaned_start=i_dag().replace(day=1).isoformat(),
                            smtp=mailer.konfigureret(), enkel=g.bruger["visning"] != "avanceret",
-                           alarm_min=float(db.hent("effekt_alarm_minutter") or 2), stop_valg=STOP_VALG)
+                           alarm_min=float(db.hent("effekt_alarm_minutter") or 2), stop_valg=STOP_VALG,
+                           elpris=priser.kommende_timer() if kort else None)
 
 
 @app.route("/min-side/visning", methods=["POST"])

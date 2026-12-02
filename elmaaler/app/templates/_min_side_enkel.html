@@ -45,6 +45,8 @@
 {% endfor %}
 </div>
 
+{% include "_elpris.html" %}
+
 {% if kort %}
 <form method="post" action="{{ url_for('min_visning') }}" class="kort enkel-mere">
   <input type="hidden" name="csrf" value="{{ csrf() }}">

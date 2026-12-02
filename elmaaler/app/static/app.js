@@ -450,3 +450,17 @@
     }
   });
 })();
+
+// Elpris på Min side: tryk på en søjle viser tid og pris (teksten står i søjlens <title>)
+(function () {
+  document.querySelectorAll("svg.elpris-graf").forEach(function (svg) {
+    var ud = svg.parentNode.querySelector(".elpris-valgt");
+    svg.addEventListener("click", function (ev) {
+      var r = ev.target.closest("rect");
+      if (!r || !ud) return;
+      svg.querySelectorAll("rect.valgt").forEach(function (x) { x.classList.remove("valgt"); });
+      r.classList.add("valgt");
+      ud.textContent = r.querySelector("title").textContent;
+    });
+  });
+})();

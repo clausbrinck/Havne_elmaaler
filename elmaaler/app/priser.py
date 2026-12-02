@@ -273,3 +273,39 @@ def dag(d):
     return {"dato": d, "raekker": p,
             "snit": sum(kendte) / len(kendte) if kendte else None,
             "min": min(kendte, default=None), "maks": max(kendte, default=None)}
+
+
+def kommende_timer(timer_foer=3):
+    """Til Min side: aktuel pris og timepriser fra `timer_foer` timer før indeværende time og frem, så langt der er
+    spotpriser (typisk til midnat, efter kl. 13 til næste midnat). Alt INKL. moms. None hvis der ingen priser er."""
+    t_nu = nu() - nu() % 3600
+    t0 = t_nu - timer_foer * 3600
+    with db.db() as c:
+        p = priser(c, t0, dato_ts(i_dag() + timedelta(days=2)))
+        aktuel = pris_nu(c)
+    timer = {}
+    for x in p:
+        if x["pris"] is not None:
+            timer.setdefault(x["ts"] - x["ts"] % 3600, []).append(x["pris"])
+    ud = []
+    for ts in sorted(timer):
+        if ud and ts != ud[-1]["ts"] + 3600:
+            if ts <= t_nu:
+                ud = []                 # hul før nu: start forfra
+            else:
+                break                   # stop ved første hul efter nu
+        ps = timer[ts]
+        ud.append({"ts": ts, "kl": lokal(ts).hour, "dato": lokal(ts).date(), "pris": med_moms(sum(ps) / len(ps)),
+                   "forbi": ts < t_nu, "nu": ts == t_nu})
+    kommende = [x for x in ud if not x["forbi"]]
+    if not kommende:
+        return None
+    vals = sorted(x["pris"] for x in ud)
+    lav, hoej = vals[len(vals) // 3], vals[(2 * len(vals)) // 3]
+    for x in ud:
+        x["niveau"] = "billig" if x["pris"] <= lav else "dyr" if x["pris"] >= hoej else "mellem"
+    nu_time = next((x for x in ud if x["nu"]), kommende[0])
+    kv = [x["pris"] for x in kommende]
+    return {"nu": med_moms(aktuel["pris"]) if aktuel and aktuel["pris"] is not None else nu_time["pris"],
+            "nu_niveau": nu_time["niveau"], "timer": ud, "min": vals[0], "maks": vals[-1],
+            "billigst": min(kommende, key=lambda x: x["pris"]), "dyrest": max(kv), "i_dag": i_dag()}
