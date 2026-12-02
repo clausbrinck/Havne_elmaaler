@@ -235,11 +235,12 @@ header.top, main { position: relative; z-index: 1; }
 td.fejl-tekst, th.fejl-tekst { color: var(--fejl); }
 
 /* Elpris på Min side (_elpris.html) – farver via variabler, så mørk visning følger med */
+.elpris-intro { margin: 0 0 12px; padding: 8px 12px; background: var(--sky); border-left: 4px solid var(--hav2); border-radius: 6px; font-size: 14px; }
 .elpris-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .elpris-nu { font-size: 40px; font-weight: 700; line-height: 1; color: var(--hav); }
 .elpris-nu.billig { color: var(--ok); } .elpris-nu.dyr { color: var(--fejl); } .elpris-nu.mellem { color: var(--adv); }
 .elpris-top small { color: var(--graa); }
-.elpris-info { text-align: right; font-size: 14px; }
+.elpris-info { font-size: 14px; }
 svg.elpris-graf { width: 100%; height: auto; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 svg.elpris-graf rect { cursor: pointer; opacity: .85; }
 svg.elpris-graf rect.billig { fill: var(--ok); } svg.elpris-graf rect.mellem { fill: var(--adv); } svg.elpris-graf rect.dyr { fill: var(--fejl); }

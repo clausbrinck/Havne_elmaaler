@@ -293,13 +293,15 @@ def _prisalarm(t_nu):
         else:
             varighed = (f"Prisen ventes at være over grænsen til kl. {lokal(slut):%H:%M}"
                         + (" i morgen" if lokal(slut).date() > i_dag() else "") + ".")
-        tekst = (f"Elprisen er nu {rapport.dk(pr[kv], 2)} kr/kWh (inkl. moms) – over din grænse på "
-                 f"{rapport.dk(g, 2)} kr/kWh.\n\n{varighed}\n"
+        tekst = (f"Strømmen er dyr lige nu: klubben betaler {rapport.dk(pr[kv], 2)} kr/kWh (inkl. moms) til elselskabet – "
+                 f"over den grænse på {rapport.dk(g, 2)} kr/kWh, du har valgt.\n\n{varighed}\n"
                  + (f"Højeste pris i perioden: {rapport.dk(maks, 2)} kr/kWh.\n" if maks > pr[kv] + 0.005 else "")
-                 + "\nVil du spare, så vent med fx opladning og vandvarmer til prisen er faldet. Kurven over timepriserne "
-                 "står på Min side.\n\nDin strøm afregnes stadig efter forbrugsgrupper – prisen er til orientering.\n\n"
-                 "Du får ikke en ny prisalarm, før prisen har været under grænsen igen.")
-        if mailer.send(b["email"], f"Prisalarm: elprisen er {rapport.dk(pr[kv], 2)} kr/kWh",
+                 + "\nHjælp klubben ved at vente med fx opladning, vandvarmer og varmeblæser, til prisen er faldet. "
+                 "Kurven med klubbens timepriser står på Min side.\n\n"
+                 "Det er klubbens pris – ikke din. Du betaler som altid efter forbrugsgrupperne, så din regning afhænger "
+                 "kun af, hvor meget du bruger i måneden, ikke af hvornår.\n\n"
+                 "Du får ikke en ny mail, før prisen har været under grænsen igen.")
+        if mailer.send(b["email"], f"Strømmen er dyr nu – hjælp klubben med at spare ({rapport.dk(pr[kv], 2)} kr/kWh)",
                        f"Hej {b['navn']},\n\n{tekst}\n\nAlarmen kan ændres eller slås fra på Min side.\n"):
             db.log("mail", f"Prisalarm ({pr[kv]:.2f} > {g} kr/kWh) sendt til {b['email']}")
 
