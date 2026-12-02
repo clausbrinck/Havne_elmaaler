@@ -52,15 +52,33 @@
 {% if afregnes %}
 <div class="kort">
   <h2>Fordeling på forbrugsgrupper</h2>
-  <table>
-    <thead><tr><th>Gruppe</th><th class="n">Pris</th><th class="n">Antal</th><th class="n">kWh</th><th class="n">Beløb</th></tr></thead>
+  <div class="tabel-wrap"><table>
+    <thead><tr><th>Gruppe</th><th class="n">Pris</th><th class="n">Antal</th><th class="n">kWh</th><th class="n">Opkræves</th>
+      <th class="n">Elomkostning</th><th class="n">Forskel</th></tr></thead>
     <tbody>
     {% for nr, g in fordeling.items() %}
-      <tr><td>{{ gr.gruppe(nr, g.label) }}</td><td class="n">{{ g.pris | dk(0) }} kr</td><td class="n">{{ g.antal }}</td><td class="n">{{ g.kwh | dk(0) }}</td><td class="n">{{ g.beloeb | dk(0) }} kr</td></tr>
+      {% set o = omk.grupper.get(nr) if omk else none %}
+      <tr><td>{{ gr.gruppe(nr, g.label) }}</td><td class="n">{{ g.pris | dk(0) }} kr</td><td class="n">{{ g.antal }}</td><td class="n">{{ g.kwh | dk(0) }}</td><td class="n">{{ g.beloeb | dk(0) }} kr</td>
+        <td class="n">{{ (o.omk | dk(0)) ~ ' kr' if o else '–' }}</td>
+        <td class="n {{ 'fejl-tekst' if o and g.beloeb - o.omk < 0 }}">{{ (((g.beloeb - o.omk) | dk(0)) ~ ' kr') if o else '–' }}</td></tr>
     {% endfor %}
-    <tr><th>I alt</th><th></th><th class="n">{{ fordeling.values() | sum(attribute='antal') }}</th><th class="n">{{ fordeling.values() | sum(attribute='kwh') | dk(0) }}</th><th class="n">{{ fordeling.values() | sum(attribute='beloeb') | dk(0) }} kr</th></tr>
+    {% set a = omk.afregnet if omk else none %}
+    <tr><th>I alt</th><th></th><th class="n">{{ fordeling.values() | sum(attribute='antal') }}</th><th class="n">{{ fordeling.values() | sum(attribute='kwh') | dk(0) }}</th><th class="n">{{ fordeling.values() | sum(attribute='beloeb') | dk(0) }} kr</th>
+      <th class="n">{{ (a.omk | dk(0)) ~ ' kr' if a else '–' }}</th>
+      <th class="n {{ 'fejl-tekst' if a and a.opkraevet - a.omk < 0 }}">{{ ((a.opkraevet - a.omk) | dk(0)) ~ ' kr' if a else '–' }}</th></tr>
+    {% if omk and omk.ikke_tildelt.antal %}
+    <tr class="muted"><td colspan="3">Forbrug uden tildelt bruger</td><td class="n">{{ omk.ikke_tildelt.kwh | dk(0) }}</td><td class="n">0 kr</td>
+      <td class="n">{{ omk.ikke_tildelt.omk | dk(0) }} kr</td><td class="n">−{{ omk.ikke_tildelt.omk | dk(0) }} kr</td></tr>
+    {% endif %}
     </tbody>
-  </table>
+  </table></div>
+  {% if omk %}
+  <p class="muted">Elomkostning = forbruget kvarter for kvarter × elprisen (spot + tariffer og afgifter, inkl. moms) – det klubben
+    betaler for strømmen. Faste abonnementer er ikke med. Forskel = opkrævet − elomkostning (rød = klubben giver tilskud).
+    {% if omk.afregnet.opkraevet and omk.afregnet.kwh %}Medlemmerne betaler i gns. {{ (omk.afregnet.opkraevet / omk.afregnet.kwh) | dk(2) }} kr/kWh,
+      klubben betaler {{ (omk.afregnet.omk / (omk.afregnet.kwh - omk.afregnet.kwh_uden_pris)) | dk(2) if omk.afregnet.kwh - omk.afregnet.kwh_uden_pris > 0.5 else '–' }} kr/kWh.{% endif %}
+    {% if omk.afregnet.kwh_uden_pris > 0.5 %}<br><strong>{{ omk.afregnet.kwh_uden_pris | dk(0) }} kWh mangler spotpris</strong> og er ikke med i elomkostningen.{% endif %}</p>
+  {% endif %}
 </div>
 {% endif %}
 

@@ -1,0 +1,59 @@
+{# Elpris på Min side: aktuel pris + søjlegraf med timepriser fra 3 timer før nu og frem. Kræver elpris = priser.kommende_timer() #}
+{% if elpris %}
+{% set e = elpris %}
+{% set n = e.timer | length %}
+{% set W, H, top, bund = 360, 150, 14, 22 %}
+{% set bw = W / n %}
+{% set lo = [0, e.min] | min %}
+{% set ga = bruger.pris_alarm_kr %}
+{% set hi = [e.maks, ga] | max if ga is not none and ga <= e.maks * 1.5 else e.maks %}
+{% set span = (hi - lo) or 1 %}
+<div class="kort elpris" id="elpris">
+  <div class="maaler-hoved">
+    <h2>Elpris</h2>
+    <span class="muted">kr/kWh inkl. moms</span>
+  </div>
+  <div class="elpris-top">
+    <div><span class="elpris-nu {{ e.nu_niveau }}">{{ e.nu | dk(2) }}</span> <small>kr/kWh</small>
+      <div class="muted">lige nu</div></div>
+    <div class="muted elpris-info">
+      Billigst: <strong>kl. {{ '%02d' % e.billigst.kl }}</strong>{% if e.billigst.dato > e.i_dag %} i morgen{% endif %} ({{ e.billigst.pris | dk(2) }} kr)<br>
+      Dyrest: {{ e.dyrest | dk(2) }} kr
+    </div>
+  </div>
+  <svg class="elpris-graf" viewBox="0 0 {{ W }} {{ H }}" role="img" aria-label="Timepriser de seneste timer og frem">
+    {% for x in e.timer %}
+      {% set h = (x.pris - lo) / span * (H - top - bund) %}
+      {% set xx = loop.index0 * bw %}
+      {% if x.kl == 0 and not loop.first %}
+        <line class="dagskift" x1="{{ xx }}" x2="{{ xx }}" y1="0" y2="{{ H - bund + 4 }}"></line>
+        <text class="dag" x="{{ xx + 3 }}" y="10">{{ 'i morgen' if x.dato > e.i_dag else 'i dag' }}</text>
+      {% endif %}
+      <rect class="{{ x.niveau }}{{ ' nu' if x.nu }}{{ ' forbi' if x.forbi }}" x="{{ xx + bw * 0.12 }}" y="{{ H - bund - h }}" width="{{ bw * 0.76 }}" height="{{ [h, 1] | max }}" rx="1.5">
+        <title>{{ 'I morgen ' if x.dato > e.i_dag else 'I går ' if x.dato < e.i_dag }}kl. {{ '%02d' % x.kl }}–{{ '%02d' % ((x.kl + 1) % 24) }}: {{ x.pris | dk(2) }} kr/kWh</title></rect>
+      {% if x.nu %}
+        <text class="kl nu" x="{{ xx + bw / 2 }}" y="{{ H - 6 }}">nu</text>
+      {% elif x.kl % 3 == 0 %}
+        <text class="kl" x="{{ xx + bw / 2 }}" y="{{ H - 6 }}">{{ '%02d' % x.kl }}</text>
+      {% endif %}
+    {% endfor %}
+    {% if ga is not none and ga <= hi %}
+      {% set gy = H - bund - (ga - lo) / span * (H - top - bund) %}
+      <line class="graense" x1="0" x2="{{ W }}" y1="{{ gy }}" y2="{{ gy }}"></line>
+      <text class="graense" x="{{ W - 2 }}" y="{{ gy - 3 }}">🔔 {{ ga | dk(2) }}</text>
+    {% endif %}
+  </svg>
+  <div class="elpris-valgt" aria-live="polite"></div>
+  <div class="elpris-forklaring muted"><span class="prik billig"></span>billig <span class="prik mellem"></span>middel <span class="prik dyr"></span>dyr
+    – tryk på en søjle for prisen. Blege søjler er timer, der er gået. Næste døgns priser kommer ca. kl. 13.</div>
+  <form method="post" action="{{ url_for('min_prisalarm') }}" class="alarmer alarm-linje prisalarm">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label for="prisalarm"><strong>🔔 Prisalarm</strong>
+      <span class="muted">Få en e-mail, når prisen kommer over grænsen. Én mail pr. dyr periode. Tomt felt = fra.</span></label>
+    <div class="indtast"><input type="number" id="prisalarm" name="pris" min="0.1" max="20" step="any" inputmode="decimal"
+      placeholder="fx 2,50" value="{{ '%g' % bruger.pris_alarm_kr if bruger.pris_alarm_kr is not none else '' }}"> kr/kWh
+      <button class="lille">Gem</button></div>
+  </form>
+  <p class="muted lille-tekst">Spotpris + nettarif, afgifter og moms. Til orientering – din strøm afregnes efter forbrugsgrupper, ikke efter timepris.</p>
+</div>
+{% endif %}

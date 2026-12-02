@@ -33,7 +33,7 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
 | `rapport.py` | CSV-udtræk og mailtekster |
 | `brugerark.py` | brugerliste som Excel (openpyxl): `skriv(rows)` til eksport, `laes(data)` til import; arket »Vejledning« forklarer kolonnerne |
 | `web.py` | alle routes: Min side (bruger), `/kontor/...` (havnekontor), `/system/...` (admin), `/hjaelp` (manualer efter rolle) |
-| `priser.py` | spotpriser (DK1, 15 min) fra Energi Data Service → tabel `spotpriser`; faste tillæg med gyldighedsdato i `pristillaeg`; `forbrug_kr()` = forbrug × (spot + tillæg). Sider: `/kontor/priser` (havnekontor, kun visning: nu/måned/dag) og System → Elpriser (admin, retter tillæg); fælles dagstabel `_pristabel.html`; JSON `/api/priser` |
+| `priser.py` | spotpriser (DK1, 15 min) fra Energi Data Service → tabel `spotpriser`; faste tillæg med gyldighedsdato i `pristillaeg`; `forbrug_kr()` = forbrug × (spot + tillæg). Sider: `/kontor/priser` (havnekontor, kun visning: nu/måned/dag) og System → Elpriser (admin, retter tillæg); fælles dagstabel `_pristabel.html`; JSON `/api/priser`. Vægtet pris på faktisk forbrug: `forbrug_kr(c, None, …)` (alle målere), `vaegtet_pr_dag()` – vises på `/kontor/priser` (»Klubbens strøm«); `omkostning(rows)` = elomkostning pr. opgørelsesrække (inkl. moms) → Opgørelse (fordelingstabel) og side 2 i bestyrelsesrapporten (»Opkrævning mod elomkostning«, kun medlemmernes del; uden tildelt bruger står for sig). Min side: `kommende_timer()` → `_elpris.html` (pris nu + SVG-søjlegraf med timepriser inkl. moms fra 3 t før nu og frem, billig/mellem/dyr i tredjedele, tryk = pris via `app.js`) |
 | `simulering.py`, `vedligehold.py` | debug-simuleret forbrug; DB-info, VACUUM, integritetstjek, nulstil fejlmålt forbrug |
 | `bestyrelse.py` | PDF-månedsrapport til bestyrelsen (reportlab): `data(m)` + `pdf(d)`; sendes den 1. for nov–mar til indstillingen `bestyrelse_emails`; eksempler i `docs/eksempler/` |
 | `conventus.py` | »Liste til Conventus« (`/kontor/conventus`, udskrivbar side + `/kontor/conventus.xlsx` med ét ark pr. gruppe): pr. måned brugerne i hver forbrugsgruppe med pris > 0 (= betalingsgruppe i Conventus). Én linje pr. bruger pr. gruppe; flere målere i samme gruppe → `antal` (gul linje) |
@@ -73,7 +73,9 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
   Medlemmets egne pr. måler/tildeling, sat på Min side (avanceret, `/min-side/alarmer`), NULL = fra:
   `effekt_graense_w` (over grænsen i `effekt_alarm_minutter`, ny mail først under 90 % og højst 1/time – fx nogen bruger
   medlemmets udtag) · `dag_graense_kwh` (døgnforbrug fra kl. 00, 1/dag via `varsler_sendt`) · `stop_alarm_min` (under 5 W
-  i N min, kun efter der er set forbrug siden opstart; mail igen når strømmen er tilbage). Havnekontoret: overbelastning
+  i N min, kun efter der er set forbrug siden opstart; mail igen når strømmen er tilbage) · prisalarm pr. bruger
+  (`brugere.pris_alarm_kr`, inkl. moms, sat i Elpris-kortet via `/min-side/prisalarm`; `jobs._prisalarm`: én mail pr. periode
+  over grænsen – nøgle `prisalarm:<bruger>:<periodens start>` i `varsler_sendt`). Havnekontoret: overbelastning
   (≥ `overlast_a` A i `overlast_minutter`, højst 1 pr. 6 t pr. udtag) til modtagerne af offline-mails.
 - **Brugere-siden – flueben:** filter (`data-vis-filter` mod `tr[data-tags]`) + søgning virker sammen; generisk
   `form[data-valg]` i `app.js` (vælg viste, tæller, kun synlige sendes). Knapper: invitation (`/kontor/brugere/inviter`,

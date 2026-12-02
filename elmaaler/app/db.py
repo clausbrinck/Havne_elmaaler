@@ -56,7 +56,8 @@ CREATE TABLE IF NOT EXISTS brugere (
     mail_maaned   INTEGER NOT NULL DEFAULT 1,
     mail_offline  INTEGER NOT NULL DEFAULT 1,
     visning       TEXT NOT NULL DEFAULT 'enkel',    -- Min side: enkel | avanceret
-    inviteret     INTEGER                           -- seneste invitation sendt (ts)
+    inviteret     INTEGER,                          -- seneste invitation sendt (ts)
+    pris_alarm_kr REAL                              -- alarm: elpris over (kr/kWh inkl. moms), NULL = fra
 );
 
 CREATE TABLE IF NOT EXISTS tildelinger (
@@ -238,6 +239,8 @@ def _migrer(c):
         c.execute("ALTER TABLE brugere ADD COLUMN visning TEXT NOT NULL DEFAULT 'enkel'")
     if "inviteret" not in kolonner("brugere"):
         c.execute("ALTER TABLE brugere ADD COLUMN inviteret INTEGER")
+    if "pris_alarm_kr" not in kolonner("brugere"):
+        c.execute("ALTER TABLE brugere ADD COLUMN pris_alarm_kr REAL")
     # Tillæg fra Scanenergi-fakturaen for oktober 2026 (N1 B lav). Præmien er ukendt og sættes til 0,
     # indtil den kendes – rettes på System → Elpriser.
     if not c.execute("SELECT 1 FROM pristillaeg LIMIT 1").fetchone():

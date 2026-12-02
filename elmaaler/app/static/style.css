@@ -232,6 +232,37 @@ header.top, main { position: relative; z-index: 1; }
 .enkel-mere .muted { display: block; }
 
 /* ---------------------------------------------------------------- mørk visning (følger telefonens/computerens indstilling) */
+td.fejl-tekst, th.fejl-tekst { color: var(--fejl); }
+
+/* Elpris på Min side (_elpris.html) – farver via variabler, så mørk visning følger med */
+.elpris-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.elpris-nu { font-size: 40px; font-weight: 700; line-height: 1; color: var(--hav); }
+.elpris-nu.billig { color: var(--ok); } .elpris-nu.dyr { color: var(--fejl); } .elpris-nu.mellem { color: var(--adv); }
+.elpris-top small { color: var(--graa); }
+.elpris-info { text-align: right; font-size: 14px; }
+svg.elpris-graf { width: 100%; height: auto; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+svg.elpris-graf rect { cursor: pointer; opacity: .85; }
+svg.elpris-graf rect.billig { fill: var(--ok); } svg.elpris-graf rect.mellem { fill: var(--adv); } svg.elpris-graf rect.dyr { fill: var(--fejl); }
+svg.elpris-graf rect.nu { opacity: 1; stroke: var(--hav); stroke-width: 1.2; }
+svg.elpris-graf rect.forbi { opacity: .35; }
+svg.elpris-graf text.kl.nu { fill: var(--hav); font-weight: 700; }
+svg.elpris-graf rect.valgt { opacity: 1; stroke: var(--tekst); stroke-width: 1.2; }
+svg.elpris-graf text { font-size: 9px; fill: var(--graa); }
+svg.elpris-graf text.kl { text-anchor: middle; }
+svg.elpris-graf line.dagskift { stroke: var(--linje); stroke-dasharray: 3 2; }
+.elpris-valgt { min-height: 1.5em; font-size: 14px; text-align: center; font-weight: 600; color: var(--hav); }
+.elpris-forklaring { font-size: 13px; }
+.elpris-forklaring .prik { margin-left: 6px; }
+.prik.billig { background: var(--ok); } .prik.mellem { background: var(--adv); } .prik.dyr { background: var(--fejl); }
+.elpris .lille-tekst { font-size: 12px; margin: 6px 0 0; }
+svg.elpris-graf line.graense { stroke: var(--fejl); stroke-dasharray: 5 3; stroke-width: 1; }
+svg.elpris-graf text.graense { text-anchor: end; fill: var(--fejl); font-weight: 600; }
+.elpris .prisalarm { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linje); display: flex; gap: 12px;
+  align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.elpris .prisalarm label { flex: 1; min-width: 200px; margin: 0; }
+.elpris .prisalarm label .muted { display: block; font-weight: normal; }
+.elpris .prisalarm .indtast { white-space: nowrap; } .elpris .prisalarm .indtast input { width: 6em; }
+
 @media (prefers-color-scheme: dark) {
   :root { color-scheme: dark;
     --hav: #8cc4ec; --hav2: #3d8fd0; --sky: #172a3a; --sand: #0e151c; --tekst: #e2e8ee; --graa: #9aa8b5;
