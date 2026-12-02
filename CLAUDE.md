@@ -36,6 +36,7 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
 | `priser.py` | spotpriser (DK1, 15 min) fra Energi Data Service → tabel `spotpriser`; faste tillæg med gyldighedsdato i `pristillaeg`; `forbrug_kr()` = forbrug × (spot + tillæg). Sider: `/kontor/priser` (havnekontor, kun visning: nu/måned/dag) og System → Elpriser (admin, retter tillæg); fælles dagstabel `_pristabel.html`; JSON `/api/priser` |
 | `simulering.py`, `vedligehold.py` | debug-simuleret forbrug; DB-info, VACUUM, integritetstjek, nulstil fejlmålt forbrug |
 | `bestyrelse.py` | PDF-månedsrapport til bestyrelsen (reportlab): `data(m)` + `pdf(d)`; sendes den 1. for nov–mar til indstillingen `bestyrelse_emails`; eksempler i `docs/eksempler/` |
+| `conventus.py` | »Liste til Conventus« (`/kontor/conventus`, udskrivbar side + `/kontor/conventus.xlsx` med ét ark pr. gruppe): pr. måned brugerne i hver forbrugsgruppe med pris > 0 (= betalingsgruppe i Conventus). Én linje pr. bruger pr. gruppe; flere målere i samme gruppe → `antal` (gul linje) |
 | `backup.py` | natlig backup (SQLite backup-API + gzip); daglige gemmes `BACKUP_KEEP_DAYS`, den 1. i måneden 13 mdr.; krypteret kopi til OneDrive med rclone (`BACKUP_RCLONE_REMOTE=krypt:`, config i `/data/rclone/rclone.conf`) – altid `rclone copy`, aldrig `sync` |
 | `mailer.py`, `sikkerhed.py`, `tid.py` | SMTP, kodeord/tokens/login-spærring, tidshjælpere |
 
