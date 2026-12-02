@@ -28,9 +28,14 @@
       <div class="l">Elomkostning inkl. moms ({{ f.kr | dk(0) }} kr ekskl.)</div></div>
     {% if f.snit is not none and md.snit is not none %}
     {% set forskel = (f.snit / md.snit - 1) * 100 %}
-    <div class="tal {{ 'ok' if forskel <= 0 else 'adv' }}"><div class="v">{{ '+' if forskel > 0 }}{{ forskel | dk(1) }} <small>%</small></div>
+    {% if forskel | abs < 0.5 %}
+    <div class="tal"><div class="v">≈ 0 <small>%</small></div>
+      <div class="l">som månedens gennemsnitspris – strømmen bruges jævnt over døgnet</div></div>
+    {% else %}
+    <div class="tal {{ 'ok' if forskel < 0 else 'adv' }}"><div class="v">{{ '+' if forskel > 0 }}{{ forskel | dk(1) }} <small>%</small></div>
       <div class="l">{{ 'dyrere' if forskel > 0 else 'billigere' }} end månedens gennemsnitspris – fordi strømmen
         bruges i {{ 'dyre' if forskel > 0 else 'billige' }} timer</div></div>
+    {% endif %}
     {% endif %}
   </div>
   <p class="muted">Løbende: hvert kvarters forbrug (alle målere) ganges med prisen i det kvarter (spot + tillæg), og summen

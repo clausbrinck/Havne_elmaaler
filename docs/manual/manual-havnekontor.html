@@ -224,17 +224,26 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
 <div class="billede bred">
   <img src="billeder/kontor-opgoerelse-nov.png">
   <ol class="tal">
+    <li><b>Liste til Conventus</b> – medlemmerne i hver betalingsgruppe (se nedenfor).</li>
     <li><b>Månedsrapport (PDF)</b> – den rapport, bestyrelsen får (se kapitel 3). Systemadministratoren har også knappen <i>Send til bestyrelsen</i>. Knapperne findes kun for afregningsmånederne november–marts.</li>
     <li><b>Fordeling på forbrugsgrupper</b> med antal både og beløb. Indeværende måned står som <i>foreløbig</i>.</li>
+    <li><b>Elomkostning</b> – hvad strømmen for hver gruppe har kostet klubben.</li>
+    <li><b>Forskel</b> – opkrævet minus elomkostning. Rød betyder, at klubben giver tilskud.</li>
   </ol>
 </div>
 <h3>Opkrævning mod elomkostning</h3>
 <p>Tabellen <b>Fordeling på forbrugsgrupper</b> viser for hver gruppe, hvad medlemmerne opkræves, og hvad deres strøm har kostet
   klubben (<b>elomkostning</b>): forbruget kvarter for kvarter × elprisen (spotpris + tariffer og afgifter, inkl. moms).
-  <b>Forskel</b> er opkrævet minus elomkostning – rød betyder, at klubben giver tilskud. Forbrug uden tildelt bruger står for sig.
-  Den samme sammenligning står på side 2 i bestyrelsens månedsrapport.</p>
-<p>Under <b>Elpriser</b> viser kortet <b>Klubbens strøm</b> den løbende gennemsnitspris på den strøm, der faktisk bruges i måneden
-  (alle målere, vægtet med forbruget time for time), samlet forbrug og elomkostning. Månedstabellen har de samme tal pr. dag.</p>
+  Forbrug uden tildelt bruger står for sig. Den samme sammenligning står på side 2 i bestyrelsens månedsrapport.</p>
+<div class="billede bred">
+  <img src="billeder/kontor-priser.png">
+  <ol class="tal">
+    <li><b>Gennemsnitspris på den brugte strøm</b> – hvert kvarters forbrug (alle målere) × prisen i det kvarter. Opdateres løbende.</li>
+    <li><b>Elomkostning</b> for måneden indtil nu.</li>
+    <li>Om strømmen bruges i dyre eller billige timer – sammenlignet med månedens almindelige gennemsnitspris.</li>
+  </ol>
+</div>
+<p>Kortet <b>Klubbens strøm</b> står under <b>Elpriser</b> i menuen. Månedstabellen nedenunder har de samme tal pr. dag.</p>
 <h3>Opkrævning i Conventus</h3>
 <p>Hver forbrugsgruppe med en pris har sin egen <b>betalingsgruppe</b> i Conventus (0 kr-gruppen bruges ikke). Efter den 1. i måneden:</p>
 <ol>
@@ -244,6 +253,16 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
     (fluebenene gemmes ikke – brug evt. <i>Udskriv</i> og sæt kryds på papiret).</li>
   <li>Send betalingsgrupperne til Betalingsservice i Conventus.</li>
 </ol>
+<div class="billede bred">
+  <img src="billeder/kontor-conventus.png">
+  <ol class="tal">
+    <li><b>Udskriv</b> – listen på papir (eller gem som PDF).</li>
+    <li><b>Hent Excel</b> – ét ark pr. betalingsgruppe.</li>
+    <li><b>Oversigten</b> – antal medlemmer og beløb i hver betalingsgruppe.</li>
+    <li><b>Én liste pr. betalingsgruppe</b> – medlemmerne, der skal tilføjes i Conventus.</li>
+    <li><b>Flueben</b> – sæt dem, efterhånden som du har tilføjet medlemmerne.</li>
+  </ol>
+</div>
 <p>En <b>gul linje</b> betyder, at medlemmet har flere målere (både) i samme gruppe og skal opkræves det antal gange, der står
   ved beløbet. Har et medlem målere i forskellige grupper, står medlemmet på flere lister. <i>Hent Excel</i> giver det samme med ét ark pr. gruppe.</p>
 <h3>Månedsbackup</h3>
@@ -289,7 +308,7 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
 <div class="billede mellem">
   <img src="billeder/bestyrelse-rapport.png" style="width:120mm">
 </div>
-<p class="muted" style="font-size:8.5pt;color:#6b7785">Eksempel med opdigtede tal.</p>
+<p class="muted" style="font-size:8.5pt;color:#6b7785">Eksempel fra et testsystem med opdigtede tal.</p>
 <h3>Side 1 – økonomi og forbrug</h3>
 <ul>
   <li><b>Nøgletal:</b> samlet forbrug (op/ned i forhold til måneden før), beløb til opkrævning, antal afregnede både og gennemsnit pr. båd.</li>
@@ -299,6 +318,8 @@ månedens forbrug, og det samlede beløb opkræves ved standerhejsning.</p>
 </ul>
 <h3>Side 2 – detaljer og drift</h3>
 <ul>
+  <li><b>Opkrævning mod elomkostning:</b> pr. forbrugsgruppe hvad medlemmerne opkræves, og hvad deres strøm har kostet klubben
+    (forbrug kvarter for kvarter × elpris inkl. moms), med overskud eller tilskud for måneden. Forbrug uden tildelt bruger står for sig.</li>
   <li><b>De 10 største forbrug</b> med båd og medlem.</li>
   <li><b>Drift og datakvalitet:</b> målere online, hvor mange målinger der er modtaget, offline-hændelser, forbindelse til Home Assistant, backup, nye og afsluttede tildelinger, ledige målere.</li>
   <li><b>Opmærksomhedspunkter:</b> forbrug uden tildelt bruger (kan ikke opkræves), tildelte målere uden forbrug, manglende backup og sæsonafslutning.</li>
