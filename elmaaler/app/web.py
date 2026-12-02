@@ -361,7 +361,7 @@ def _tal(navn, mindst, hoejst, enhed):
     except ValueError:
         v = None
     if v is None or not mindst <= v <= hoejst:
-        raise ValueError(f"skal være mellem {mindst} og {hoejst} {enhed}")
+        raise ValueError(f"skal være mellem {mindst:g} og {hoejst:g} {enhed}".replace(".", ","))
     return v
 
 
@@ -391,6 +391,22 @@ def min_alarmer():
     slaaet_til = [x for x, v in (("strøm", effekt), ("døgnforbrug", dag), ("stoppet forbrug", stop)) if v]
     flash(f"Alarmer for måler {nr:03d} er gemt" + (f" ({', '.join(slaaet_til)})." if slaaet_til
                                                    else " – alle er slået fra."), "ok")
+    return tilbage
+
+
+@app.route("/min-side/prisalarm", methods=["POST"])
+@login_kraevet
+def min_prisalarm():
+    """Medlemmets prisalarm: mail når elprisen inkl. moms kommer over grænsen. Tomt = fra."""
+    tilbage = redirect(url_for("min_side") + "#elpris")
+    try:
+        graense = _tal("pris", 0.1, 20, "kr/kWh")
+    except ValueError as e:
+        flash(f"Grænsen {e}.", "fejl")
+        return tilbage
+    with db.db() as c:
+        c.execute("UPDATE brugere SET pris_alarm_kr=? WHERE id=?", (round(graense, 2) if graense else None, g.bruger["id"]))
+    flash(f"Prisalarmen er sat til {rapport.dk(graense, 2)} kr/kWh." if graense else "Prisalarmen er slået fra.", "ok")
     return tilbage
 
 

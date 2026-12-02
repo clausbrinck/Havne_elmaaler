@@ -73,7 +73,9 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
   Medlemmets egne pr. måler/tildeling, sat på Min side (avanceret, `/min-side/alarmer`), NULL = fra:
   `effekt_graense_w` (over grænsen i `effekt_alarm_minutter`, ny mail først under 90 % og højst 1/time – fx nogen bruger
   medlemmets udtag) · `dag_graense_kwh` (døgnforbrug fra kl. 00, 1/dag via `varsler_sendt`) · `stop_alarm_min` (under 5 W
-  i N min, kun efter der er set forbrug siden opstart; mail igen når strømmen er tilbage). Havnekontoret: overbelastning
+  i N min, kun efter der er set forbrug siden opstart; mail igen når strømmen er tilbage) · prisalarm pr. bruger
+  (`brugere.pris_alarm_kr`, inkl. moms, sat i Elpris-kortet via `/min-side/prisalarm`; `jobs._prisalarm`: én mail pr. periode
+  over grænsen – nøgle `prisalarm:<bruger>:<periodens start>` i `varsler_sendt`). Havnekontoret: overbelastning
   (≥ `overlast_a` A i `overlast_minutter`, højst 1 pr. 6 t pr. udtag) til modtagerne af offline-mails.
 - **Brugere-siden – flueben:** filter (`data-vis-filter` mod `tr[data-tags]`) + søgning virker sammen; generisk
   `form[data-valg]` i `app.js` (vælg viste, tæller, kun synlige sendes). Knapper: invitation (`/kontor/brugere/inviter`,

@@ -5,8 +5,10 @@
 {% set W, H, top, bund = 360, 150, 14, 22 %}
 {% set bw = W / n %}
 {% set lo = [0, e.min] | min %}
-{% set span = (e.maks - lo) or 1 %}
-<div class="kort elpris">
+{% set ga = bruger.pris_alarm_kr %}
+{% set hi = [e.maks, ga] | max if ga is not none and ga <= e.maks * 1.5 else e.maks %}
+{% set span = (hi - lo) or 1 %}
+<div class="kort elpris" id="elpris">
   <div class="maaler-hoved">
     <h2>Elpris</h2>
     <span class="muted">kr/kWh inkl. moms</span>
@@ -35,10 +37,23 @@
         <text class="kl" x="{{ xx + bw / 2 }}" y="{{ H - 6 }}">{{ '%02d' % x.kl }}</text>
       {% endif %}
     {% endfor %}
+    {% if ga is not none and ga <= hi %}
+      {% set gy = H - bund - (ga - lo) / span * (H - top - bund) %}
+      <line class="graense" x1="0" x2="{{ W }}" y1="{{ gy }}" y2="{{ gy }}"></line>
+      <text class="graense" x="{{ W - 2 }}" y="{{ gy - 3 }}">🔔 {{ ga | dk(2) }}</text>
+    {% endif %}
   </svg>
   <div class="elpris-valgt" aria-live="polite"></div>
   <div class="elpris-forklaring muted"><span class="prik billig"></span>billig <span class="prik mellem"></span>middel <span class="prik dyr"></span>dyr
     – tryk på en søjle for prisen. Blege søjler er timer, der er gået. Næste døgns priser kommer ca. kl. 13.</div>
+  <form method="post" action="{{ url_for('min_prisalarm') }}" class="alarmer alarm-linje prisalarm">
+    <input type="hidden" name="csrf" value="{{ csrf() }}">
+    <label for="prisalarm"><strong>🔔 Prisalarm</strong>
+      <span class="muted">Få en e-mail, når prisen kommer over grænsen. Én mail pr. dyr periode. Tomt felt = fra.</span></label>
+    <div class="indtast"><input type="number" id="prisalarm" name="pris" min="0.1" max="20" step="any" inputmode="decimal"
+      placeholder="fx 2,50" value="{{ '%g' % bruger.pris_alarm_kr if bruger.pris_alarm_kr is not none else '' }}"> kr/kWh
+      <button class="lille">Gem</button></div>
+  </form>
   <p class="muted lille-tekst">Spotpris + nettarif, afgifter og moms. Til orientering – din strøm afregnes efter forbrugsgrupper, ikke efter timepris.</p>
 </div>
 {% endif %}

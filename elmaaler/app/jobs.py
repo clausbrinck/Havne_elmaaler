@@ -163,6 +163,7 @@ def tjek_alarmer():
     _tjek_overlast(status, {t["maaler_id"]: t for t in tild}, t_nu)
     if simulering.aktiv():
         return   # ingen mails til medlemmer mens der er simuleret forbrug
+    _prisalarm(t_nu)
     eff_min = float(db.hent("effekt_alarm_minutter") or 2)
     brugt = set()
     for t in tild:
@@ -254,6 +255,53 @@ def _dag(r, kwh):
         "Er forbruget højere end forventet, så tjek hvad der er tændt om bord – og om der sidder et "
         "andet stik i dit udtag på standeren.\n\nDu får højst én mail om dagen om døgnforbruget.",
         f"Døgnalarm ({kwh:.1f} kWh > {g} kWh)")
+
+
+def _prisalarm(t_nu):
+    """Medlemmets prisalarm: én mail når elprisen (inkl. moms) kommer over grænsen. Perioden over grænsen
+    findes ud fra de kendte kvarterpriser; nøglen er periodens start, så der først kommer en ny mail,
+    når prisen har været under grænsen igen (overlever genstart via varsler_sendt)."""
+    with db.db() as c:
+        brugere = c.execute(
+            "SELECT DISTINCT b.id, b.email, b.navn, b.pris_alarm_kr FROM brugere b "
+            "JOIN tildelinger t ON t.bruger_id=b.id AND t.start_ts<=? AND (t.slut_ts IS NULL OR t.slut_ts>?) "
+            "WHERE b.aktiv=1 AND b.pris_alarm_kr IS NOT NULL", (t_nu, t_nu)).fetchall()
+        if not brugere:
+            return
+        kv = t_nu - t_nu % priser.INTERVAL
+        p = priser.priser(c, kv - 86400, kv + 2 * 86400)
+    pr = {x["ts"]: priser.med_moms(x["pris"]) for x in p if x["pris"] is not None}
+    if kv not in pr:
+        return
+    for b in brugere:
+        g = b["pris_alarm_kr"]
+        if pr[kv] <= g:
+            continue
+        start = kv
+        while pr.get(start - priser.INTERVAL, 0) > g:
+            start -= priser.INTERVAL
+        slut = kv
+        while pr.get(slut + priser.INTERVAL, 0) > g:
+            slut += priser.INTERVAL
+        if not _engang(f"prisalarm:{b['id']}:{start}"):
+            continue
+        slut += priser.INTERVAL                     # kvarterets slut
+        kendt_til = max(pr) + priser.INTERVAL
+        maks = max(v for t, v in pr.items() if kv <= t < slut)
+        if slut >= kendt_til:
+            varighed = f"Prisen er over grænsen mindst til kl. {lokal(slut):%H:%M} (længere frem kendes priserne ikke endnu)."
+        else:
+            varighed = (f"Prisen ventes at være over grænsen til kl. {lokal(slut):%H:%M}"
+                        + (" i morgen" if lokal(slut).date() > i_dag() else "") + ".")
+        tekst = (f"Elprisen er nu {rapport.dk(pr[kv], 2)} kr/kWh (inkl. moms) – over din grænse på "
+                 f"{rapport.dk(g, 2)} kr/kWh.\n\n{varighed}\n"
+                 + (f"Højeste pris i perioden: {rapport.dk(maks, 2)} kr/kWh.\n" if maks > pr[kv] + 0.005 else "")
+                 + "\nVil du spare, så vent med fx opladning og vandvarmer til prisen er faldet. Kurven over timepriserne "
+                 "står på Min side.\n\nDin strøm afregnes stadig efter forbrugsgrupper – prisen er til orientering.\n\n"
+                 "Du får ikke en ny prisalarm, før prisen har været under grænsen igen.")
+        if mailer.send(b["email"], f"Prisalarm: elprisen er {rapport.dk(pr[kv], 2)} kr/kWh",
+                       f"Hej {b['navn']},\n\n{tekst}\n\nAlarmen kan ændres eller slås fra på Min side.\n"):
+            db.log("mail", f"Prisalarm ({pr[kv]:.2f} > {g} kr/kWh) sendt til {b['email']}")
 
 
 def _tjek_overlast(status, tild_pr_maaler, t_nu):

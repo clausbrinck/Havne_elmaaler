@@ -253,6 +253,13 @@ svg.elpris-graf line.dagskift { stroke: var(--linje); stroke-dasharray: 3 2; }
 .elpris-forklaring .prik { margin-left: 6px; }
 .prik.billig { background: var(--ok); } .prik.mellem { background: var(--adv); } .prik.dyr { background: var(--fejl); }
 .elpris .lille-tekst { font-size: 12px; margin: 6px 0 0; }
+svg.elpris-graf line.graense { stroke: var(--fejl); stroke-dasharray: 5 3; stroke-width: 1; }
+svg.elpris-graf text.graense { text-anchor: end; fill: var(--fejl); font-weight: 600; }
+.elpris .prisalarm { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linje); display: flex; gap: 12px;
+  align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.elpris .prisalarm label { flex: 1; min-width: 200px; margin: 0; }
+.elpris .prisalarm label .muted { display: block; font-weight: normal; }
+.elpris .prisalarm .indtast { white-space: nowrap; } .elpris .prisalarm .indtast input { width: 6em; }
 
 @media (prefers-color-scheme: dark) {
   :root { color-scheme: dark;
