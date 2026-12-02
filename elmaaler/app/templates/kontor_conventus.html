@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conventus {{ maaned | maaned_navn }} – {{ klub }}</title>
+<style>
+  @page { size: A4; margin: 14mm 12mm; }
+  body { font: 10.5pt/1.4 system-ui, "Segoe UI", Arial, sans-serif; color: #000; background: #fff; margin: 0 auto; max-width: 1000px; padding: 16px; }
+  body::before { content: ""; position: fixed; z-index: -1; left: 50%; top: 50%; width: 120mm; height: 120mm;
+    transform: translate(-50%, -50%); background: url("{{ url_for('static', filename='logo.png') }}") center / contain no-repeat;
+    opacity: .06; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .hoved { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0b3a5b; padding-bottom: 6px; margin-bottom: 10px; }
+  h1 { font-size: 16pt; margin: 0; color: #0b3a5b; }
+  h2 { font-size: 13pt; margin: 22px 0 6px; color: #0b3a5b; }
+  .lille { font-size: 9pt; color: #444; }
+  .advarsel { background: #fff4d6; border: 1px solid #e0b84a; padding: 6px 10px; border-radius: 6px; margin: 8px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #bbb; vertical-align: top; }
+  th { background: #e8eef3; font-weight: 600; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  td.nr { white-space: nowrap; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
+  tr.flere td { background: #fff4d6; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  tr:has(input:checked) td { color: #888; text-decoration: line-through; }
+  input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
+  .gruppe + .gruppe { page-break-before: auto; }
+  .knapper { margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .knapper button, .knapper a { font: inherit; padding: 6px 14px; border: 1px solid #0b3a5b; border-radius: 6px;
+    background: #0b3a5b; color: #fff; cursor: pointer; text-decoration: none; }
+  .knapper a { background: #fff; color: #0b3a5b; }
+  @media print { .knapper { display: none; } body { padding: 0; max-width: none; } tr:has(input:checked) td { text-decoration: none; color: #000; } }
+</style>
+</head>
+<body>
+<div class="knapper"><button onclick="window.print()">🖨 Udskriv / gem som PDF</button>
+  <a href="{{ url_for('kontor_conventus_xlsx', maaned=maaned) }}">Hent Excel</a>
+  <a href="{{ url_for('kontor_opgoerelse', maaned=maaned) }}">Tilbage til Opgørelse</a></div>
+<div class="hoved">
+  <div><h1>Betalingsgrupper til Conventus – {{ maaned | maaned_navn }}</h1><div class="lille">{{ klub }} · vinterstrøm</div></div>
+  <div class="lille" style="text-align:right">{{ 'Låst opgørelse' if laast else 'Foreløbig' }}<br>Udskrevet {{ udskrevet }}</div>
+</div>
+
+{% if not afregnes %}
+<p class="advarsel">{{ maaned | maaned_navn }} ligger uden for vinterafregningen – der skal ikke opkræves noget.</p>
+{% else %}
+{% if indevaerende %}<p class="advarsel"><strong>Måneden er ikke slut endnu.</strong> Listen er foreløbig – brug den først efter den 1. i næste måned.</p>
+{% elif not laast %}<p class="advarsel"><strong>Måneden er ikke låst.</strong> Lås den på Opgørelse-siden, før du opkræver, så tallene ikke ændrer sig.</p>{% endif %}
+
+<p class="lille">Tilføj brugerne på hver liste til den tilsvarende betalingsgruppe i Conventus. Brugere i 0 kr-gruppen er ikke med.
+  Sæt flueben, efterhånden som du har tilføjet dem (fluebenene gemmes ikke).
+  Gule linjer: brugeren har flere målere i samme gruppe og skal opkræves det antal gange.</p>
+
+<table style="width:auto;margin:6px 0 4px">
+  <thead><tr><th>Betalingsgruppe</th><th class="n">Brugere</th><th class="n">Opkrævninger</th><th class="n">Beløb</th></tr></thead>
+  <tbody>
+  {% for g in grupper %}<tr><td>{{ g.pris | dk(0) }} kr <span class="lille">({{ g.label }})</span></td><td class="n">{{ g.brugere | length }}</td>
+    <td class="n">{{ g.brugere | sum(attribute='antal') }}</td><td class="n">{{ g.beloeb | dk(0) }} kr</td></tr>{% endfor %}
+  <tr><th>I alt</th><th class="n">{{ grupper | map(attribute='brugere') | map('length') | sum }}</th>
+    <th class="n">{{ grupper | map(attribute='brugere') | map('sum', attribute='antal') | sum }}</th>
+    <th class="n">{{ grupper | sum(attribute='beloeb') | dk(0) }} kr</th></tr>
+  </tbody>
+</table>
+
+{% for g in grupper %}
+<div class="gruppe">
+  <h2>{{ g.pris | dk(0) }} kr – {{ g.label }} <span class="lille">({{ g.brugere | length }} bruger{{ 'e' if g.brugere | length != 1 }})</span></h2>
+  {% if g.brugere %}
+  <table>
+    <thead><tr><th style="width:22px"></th><th>Navn</th><th>Email</th><th>Telefon</th><th>Båd</th><th>Måler</th><th class="n">kWh</th><th class="n">Beløb</th></tr></thead>
+    <tbody>
+    {% for b in g.brugere %}
+      <tr class="{{ 'flere' if b.antal > 1 }}"><td><input type="checkbox" aria-label="Tilføjet"></td>
+        <td>{{ b.navn or '(uden navn)' }}</td><td>{{ b.email }}</td><td class="nr">{{ b.telefon }}</td>
+        <td>{{ b.baade | join(', ') }}</td><td class="nr">{{ b.maalere | join(', ') }}</td>
+        <td class="n">{{ b.kwh | dk(0) }}</td>
+        <td class="n">{% if b.antal > 1 %}{{ b.antal }} × {{ g.pris | dk(0) }} = {% endif %}{{ b.beloeb | dk(0) }} kr</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="lille">Ingen brugere i denne gruppe.</p>{% endif %}
+</div>
+{% endfor %}
+{% endif %}
+</body>
+</html>

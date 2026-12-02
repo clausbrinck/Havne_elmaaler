@@ -12,7 +12,7 @@ from functools import wraps
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import (backup, bestyrelse, brugerark, collector, config, db, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
+from . import (backup, bestyrelse, brugerark, collector, config, conventus, db, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
                sikkerhed, simulering, vedligehold)
 from .tid import (nu, i_dag, maaned_str, maaned_grænser, maaned_navn, naeste_maaned, forrige_maaned,
                   parse_dato, dato_ts, fmt_tid, fmt_dato, siden, lokal)
@@ -1016,6 +1016,29 @@ def kontor_rapport_pdf():
         return redirect(url_for("kontor_opgoerelse", maaned=maaned))
     return Response(data, mimetype="application/pdf",
                     headers={"Content-Disposition": f"inline; filename=maanedsrapport-{maaned}.pdf"})
+
+
+@app.route("/kontor/conventus")
+@kontor_kraevet
+def kontor_conventus():
+    """Liste til Conventus: brugerne i hver betalingsgruppe (forbrugsgruppe med pris) for en måned – A4/udskrift."""
+    maaned = request.args.get("maaned") or forrige_maaned(maaned_str(i_dag()))
+    if not re.fullmatch(r"\d{4}-\d{2}", maaned):
+        abort(400)
+    gr, laast = conventus.grupper(maaned)
+    return render_template("kontor_conventus.html", grupper=gr, laast=laast, maaned=maaned,
+                           afregnes=forbrug.afregnes(maaned), indevaerende=maaned == maaned_str(i_dag()),
+                           udskrevet=fmt_tid(nu()))
+
+
+@app.route("/kontor/conventus.xlsx")
+@kontor_kraevet
+def kontor_conventus_xlsx():
+    maaned = request.args.get("maaned") or forrige_maaned(maaned_str(i_dag()))
+    if not re.fullmatch(r"\d{4}-\d{2}", maaned):
+        abort(400)
+    return Response(conventus.xlsx(maaned), mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": f"attachment; filename=betalingsgrupper-{maaned}.xlsx"})
 
 
 @app.route("/kontor/opgoerelse.csv")
