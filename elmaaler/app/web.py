@@ -1011,7 +1011,8 @@ def kontor_opgoerelse():
             flash("Månedsbackuppen kunne ikke sendes – se System › Log.", "fejl")
         return redirect(url_for("kontor_opgoerelse", maaned=maaned))
     rows, laast = forbrug.maanedsopgoerelse(maaned)
-    return render_template("kontor_opgoerelse.html", rows=rows, laast=laast, maaned=maaned,
+    omk = priser.omkostning(rows) if forbrug.afregnes(maaned) else None
+    return render_template("kontor_opgoerelse.html", rows=rows, laast=laast, maaned=maaned, omk=omk,
                            fordeling=forbrug.gruppe_fordeling(rows), maaneder=_maaned_liste(),
                            afregnes=forbrug.afregnes(maaned), indevaerende=maaned == maaned_str(i_dag()),
                            laast_ts=forbrug.er_laast(maaned), bestyrelse_emails=", ".join(bestyrelse.modtagere()))

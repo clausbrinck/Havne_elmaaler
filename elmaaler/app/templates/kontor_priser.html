@@ -16,27 +16,53 @@
     <div class="l">gns. {{ md.maaned | maaned_navn }} inkl. moms</div></div>
 </div>
 
-<div class="gitter2">
+{% set f = md.forbrug %}
+<div class="kort">
+  <h2>Klubbens strøm – {{ md.maaned | maaned_navn }}</h2>
+  <div class="gitter">
+    <div class="tal"><div class="v">{{ (f.snit * (1 + moms)) | dk(2) if f.snit is not none else '–' }} <small>kr/kWh</small></div>
+      <div class="l">Gns. pris på det brugte strøm, inkl. moms</div></div>
+    <div class="tal"><div class="v">{{ f.kwh | dk(0) }} <small>kWh</small></div>
+      <div class="l">Forbrug, alle målere</div></div>
+    <div class="tal"><div class="v">{{ (f.kr * (1 + moms)) | dk(0) }} <small>kr</small></div>
+      <div class="l">Elomkostning inkl. moms ({{ f.kr | dk(0) }} kr ekskl.)</div></div>
+    {% if f.snit is not none and md.snit is not none %}
+    {% set forskel = (f.snit / md.snit - 1) * 100 %}
+    <div class="tal {{ 'ok' if forskel <= 0 else 'adv' }}"><div class="v">{{ '+' if forskel > 0 }}{{ forskel | dk(1) }} <small>%</small></div>
+      <div class="l">{{ 'dyrere' if forskel > 0 else 'billigere' }} end månedens gennemsnitspris – fordi strømmen
+        bruges i {{ 'dyre' if forskel > 0 else 'billige' }} timer</div></div>
+    {% endif %}
+  </div>
+  <p class="muted">Løbende: hvert kvarters forbrug (alle målere) ganges med prisen i det kvarter (spot + tillæg), og summen
+    divideres med det samlede forbrug. Opdateres hvert 15. minut.
+    {% if f.kwh_uden_pris > 0.5 %}<br><strong>{{ f.kwh_uden_pris | dk(0) }} kWh mangler pris</strong> og er ikke med i beløbet.{% endif %}</p>
+</div>
+
 <div class="kort">
   <div class="maaler-hoved"><h2>{{ md.maaned | maaned_navn | capitalize }}</h2>
     <div><a class="knap lille" href="{{ url_for('kontor_priser', m=forrige_m, dato=request.args.get('dato')) }}">‹</a>
       <a class="knap lille" href="{{ url_for('kontor_priser', m=naeste_m, dato=request.args.get('dato')) }}">›</a></div></div>
   <div class="tabel-wrap"><table>
     <thead><tr><th>Dato</th><th class="n">Spot gns.</th><th class="n">Pris gns.</th><th class="n">Laveste</th>
-      <th class="n">Højeste</th><th class="n">Gns. inkl. moms</th></tr></thead>
+      <th class="n">Højeste</th><th class="n">Gns. inkl. moms</th>
+      <th class="n">kWh brugt</th><th class="n">Betalt gns. inkl. moms</th><th class="n">Kr inkl. moms</th></tr></thead>
     <tbody>
     {% for r in md.dage if r.snit is not none %}
       <tr><td data-sort="{{ r.dato.isoformat() }}"><a href="{{ url_for('kontor_priser', dato=r.dato.isoformat(), m=md.maaned) }}">{{ r.dato.isoformat() | dato }}</a></td>
         <td class="n">{{ r.spot_snit | dk(3) }}</td><td class="n">{{ r.snit | dk(3) }}</td>
         <td class="n">{{ r.min | dk(3) }}</td><td class="n">{{ r.maks | dk(3) }}</td>
-        <td class="n">{{ (r.snit * (1 + moms)) | dk(3) }}</td></tr>
-    {% else %}<tr><td colspan="6" class="muted">Ingen priser for måneden.</td></tr>{% endfor %}
+        <td class="n">{{ (r.snit * (1 + moms)) | dk(3) }}</td>
+        <td class="n">{{ r.forbrug.kwh | dk(0) if r.forbrug else '–' }}</td>
+        <td class="n">{{ (r.forbrug.snit * (1 + moms)) | dk(3) if r.forbrug and r.forbrug.snit is not none else '–' }}</td>
+        <td class="n">{{ (r.forbrug.kr * (1 + moms)) | dk(0) if r.forbrug else '–' }}</td></tr>
+    {% else %}<tr><td colspan="9" class="muted">Ingen priser for måneden.</td></tr>{% endfor %}
     </tbody>
   </table></div>
-  <p class="muted">kr/kWh ekskl. moms, medmindre andet står. Tryk på en dato for at se dagens priser time for time.</p>
+  <p class="muted">kr/kWh ekskl. moms, medmindre andet står. »Betalt gns.« er prisen vægtet med det faktiske forbrug
+    (alle målere) time for time. Tryk på en dato for at se dagens priser time for time.</p>
 </div>
 
-<div class="kort">
+<div class="kort" style="max-width:640px">
   <h2>Faste tillæg i dag</h2>
   <table>
     <thead><tr><th>Post</th><th class="n">kr/kWh</th><th>Gælder fra</th></tr></thead>
@@ -49,7 +75,6 @@
   </table>
   <p class="muted">Faste månedsabonnementer er ikke med. Tillæg rettes af systemadministratoren.
     {% if o.mangler %}<br><strong>{{ o.mangler | length }} dag(e) mangler spotpriser</strong> – de hentes automatisk.{% endif %}</p>
-</div>
 </div>
 
 {% set pris_ep = 'kontor_priser' %}

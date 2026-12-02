@@ -198,31 +198,78 @@ def pris_nu(c=None):
     return p[0] if p else None
 
 
-def forbrug_kr(c, maaler_id, fra, til):
-    """Forbrug og beløb for en måler i perioden (fra, til] – samme periodedefinition som forbrug.sum_delta.
-    Returnerer {kwh, kr, kwh_uden_pris, spot_kr, tillaeg_kr}, alt ekskl. moms. kwh_uden_pris > 0 betyder at der
-    mangler spotpriser for en del af forbruget (de kWh er ikke med i kr)."""
+def _prissat(c, maaler_id, fra, til):
+    """Forbrug i (fra, til] pr. aflæsningstidspunkt med pris: liste af (ts, kwh, spot, tillaeg) – spot None hvis
+    prisen mangler. maaler_id=None = alle målere lagt sammen. Ekskl. moms."""
     step = config.STORE_MINUTES * 60
-    rows = c.execute("SELECT ts, SUM(delta_kwh) d FROM alle_delta WHERE maaler_id=? AND ts>? AND ts<=? "
-                     "GROUP BY ts ORDER BY ts", (maaler_id, fra, til)).fetchall()
-    ud = {"kwh": 0.0, "kr": 0.0, "kwh_uden_pris": 0.0, "spot_kr": 0.0, "tillaeg_kr": 0.0}
+    hvor, args = ("maaler_id=? AND ", (maaler_id,)) if maaler_id is not None else ("", ())
+    rows = c.execute(f"SELECT ts, SUM(delta_kwh) d FROM alle_delta WHERE {hvor}ts>? AND ts<=? "
+                     "GROUP BY ts ORDER BY ts", (*args, fra, til)).fetchall()
     if not rows:
-        return ud
+        return []
     sp, tl = spot(c, rows[0]["ts"] - step, rows[-1]["ts"]), _Tillaeg(c)
+    ud = []
     for r in rows:
         d = r["d"] or 0.0
-        ud["kwh"] += d
         if not d:
             continue
         slots = [sp[t] for t in range(r["ts"] - step, r["ts"], INTERVAL) if t in sp]
-        if not slots:
+        ud.append((r["ts"], d, sum(slots) / len(slots) if slots else None, tl(r["ts"] - step)))
+    return ud
+
+
+def _summer(linjer):
+    ud = {"kwh": 0.0, "kr": 0.0, "kwh_uden_pris": 0.0, "spot_kr": 0.0, "tillaeg_kr": 0.0}
+    for _, d, s, t in linjer:
+        ud["kwh"] += d
+        if s is None:
             ud["kwh_uden_pris"] += d
             continue
-        s = sum(slots) / len(slots)
-        t = tl(r["ts"] - step)
         ud["spot_kr"] += d * s
         ud["tillaeg_kr"] += d * t
         ud["kr"] += d * (s + t)
+    prissat = ud["kwh"] - ud["kwh_uden_pris"]
+    ud["snit"] = ud["kr"] / prissat if prissat > 0.001 else None      # vægtet gns. kr/kWh ekskl. moms
+    return ud
+
+
+def forbrug_kr(c, maaler_id, fra, til):
+    """Forbrug og beløb for en måler (None = alle målere) i perioden (fra, til] – samme periodedefinition som
+    forbrug.sum_delta. Returnerer {kwh, kr, kwh_uden_pris, spot_kr, tillaeg_kr, snit}, alt ekskl. moms.
+    kwh_uden_pris > 0 betyder at der mangler spotpriser for en del af forbruget (de kWh er ikke med i kr).
+    snit = vægtet gennemsnitspris (kr/kWh) på det forbrug, der har en pris."""
+    return _summer(_prissat(c, maaler_id, fra, til))
+
+
+def vaegtet_pr_dag(c, fra, til):
+    """Alle målere: {dato: forbrug_kr-dict} pr. dag (dansk tid) i (fra, til]."""
+    pr = {}
+    for x in _prissat(c, None, fra, til):
+        pr.setdefault(lokal(x[0] - 1).date(), []).append(x)    # aflæsning kl. 00:00 hører til dagen før
+    return {d: _summer(xs) for d, xs in pr.items()}
+
+
+def omkostning(rows):
+    """Elomkostning (forbrug × kvarterpris) for hver række i en månedsopgørelse – sættes som r['omk'] (forbrug_kr-dict,
+    ekskl. moms). Returnerer summer: {'grupper': {nr: {...}}, 'afregnet': {...}, 'ikke_tildelt': {...}} med
+    kwh, opkraevet (kr), omk (kr inkl. moms), omk_ekskl, kwh_uden_pris."""
+    def ny():
+        return {"antal": 0, "kwh": 0.0, "opkraevet": 0.0, "omk": 0.0, "omk_ekskl": 0.0, "kwh_uden_pris": 0.0}
+    ud = {"grupper": {}, "afregnet": ny(), "ikke_tildelt": ny()}
+    with db.db() as c:
+        for r in rows:
+            fra = dato_ts(date.fromisoformat(r["fra"]))
+            til = dato_ts(date.fromisoformat(r["til"]) + timedelta(days=1))
+            r["omk"] = forbrug_kr(c, r["maaler_id"], fra, til)
+            maal = [ud["ikke_tildelt"]] if r["bruger_id"] is None else [
+                ud["afregnet"], ud["grupper"].setdefault(r["gruppe"], ny())]
+            for m in maal:
+                m["antal"] += 1
+                m["kwh"] += r["kwh"]
+                m["opkraevet"] += (r["pris"] or 0) if r["bruger_id"] is not None else 0
+                m["omk_ekskl"] += r["omk"]["kr"]
+                m["omk"] += med_moms(r["omk"]["kr"])
+                m["kwh_uden_pris"] += r["omk"]["kwh_uden_pris"]
     return ud
 
 
@@ -248,6 +295,7 @@ def maaned(m):
     fra, til, start, slut = maaned_grænser(m)
     with db.db() as c:
         p = priser(c, fra, min(til, dato_ts(i_dag() + timedelta(days=2))))
+        vg = vaegtet_pr_dag(c, fra, til)
     pr_dag = {}
     for x in p:
         if x["pris"] is not None:
@@ -259,10 +307,16 @@ def maaned(m):
         ud.append({"dato": d, "antal": len(xs),
                    "snit": sum(ps) / len(ps) if ps else None, "min": min(ps, default=None),
                    "maks": max(ps, default=None),
-                   "spot_snit": sum(x["spot"] for x in xs) / len(xs) if xs else None})
+                   "spot_snit": sum(x["spot"] for x in xs) / len(xs) if xs else None, "forbrug": vg.get(d)})
         d += timedelta(days=1)
     kendte = [r["snit"] for r in ud if r["snit"] is not None]
-    return {"maaned": m, "dage": ud, "snit": sum(kendte) / len(kendte) if kendte else None}
+    alle = [v for v in vg.values()]
+    kwh = sum(v["kwh"] for v in alle)
+    prissat = kwh - sum(v["kwh_uden_pris"] for v in alle)
+    kr = sum(v["kr"] for v in alle)
+    return {"maaned": m, "dage": ud, "snit": sum(kendte) / len(kendte) if kendte else None,
+            "forbrug": {"kwh": kwh, "kr": kr, "kwh_uden_pris": kwh - prissat,
+                        "snit": kr / prissat if prissat > 0.001 else None}}
 
 
 def dag(d):

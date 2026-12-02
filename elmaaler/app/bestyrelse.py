@@ -8,7 +8,7 @@ import io
 import os
 from xml.sax.saxutils import escape
 
-from . import config, db, forbrug
+from . import config, db, forbrug, priser
 from .rapport import dk
 from .tid import (fmt_tid, forrige_maaned, lokal, maaned_grænser, maaned_navn,
                   naeste_maaned, nu)
@@ -101,6 +101,7 @@ def data(maaned):
         ingress += (f" Forbruget er {'steget' if aend >= 0 else 'faldet'} {dk(abs(aend), 0)} % "
                     f"i forhold til {maaned_navn(fm).split()[0]}.")
 
+    omk = priser.omkostning(rows)
     uden = [r for r in rows if r["bruger_id"] is None and r["kwh"] >= 0.5]
     top = sorted(afregnet, key=lambda r: -r["kwh"])[:10]
     return {
@@ -116,6 +117,7 @@ def data(maaned):
                   "ha": ha_udfald, "backup": backup_dage, "dage_i_maaned": (d1 - d0).days,
                   "nye": nye, "afsluttet": afsluttet, "ubrugte": ubrugte, "ledige": maalere - len(aktive)},
         "uden_bruger": (len(uden), sum(r["kwh"] for r in uden)),
+        "omk": omk,
     }
 
 
@@ -339,6 +341,58 @@ def pdf(d):
 
     # side 2
     fl.append(PageBreak())
+    o = d["omk"]
+    a, it = o["afregnet"], o["ikke_tildelt"]
+    fl.append(Paragraph("Opkrævning mod elomkostning", S["h2"]))
+    fl.append(Paragraph("Hvad medlemmerne betaler efter forbrugsgrupperne, sammenlignet med hvad strømmen har kostet klubben: "
+                        "forbruget kvarter for kvarter × elprisen (spotpris + tariffer og afgifter, inkl. moms). "
+                        "Faste abonnementer er ikke med.", S["lille"]))
+    fl.append(Spacer(1, 4))
+    ork = [["GRUPPE", "BÅDE", "KWH", "OPKRÆVES", "ELOMKOSTNING", "KR/KWH (KLUB)", "FORSKEL"]]
+    baggrunde = []
+    def _f(v):
+        farve = "#1f8a4c" if v >= 0 else "#b0541a"
+        return Paragraph(f'<font color="{farve}">{"+" if v > 0 else ""}{dk(v, 0)} kr</font>', S["celle_h"])
+    def _pr(x):
+        k = x["kwh"] - x["kwh_uden_pris"]
+        return dk(x["omk"] / k, 2) if k > 0.5 else "–"
+    i = 0
+    for nr, g in d["grupper"]:
+        x = o["grupper"].get(nr)
+        if not x:
+            continue
+        i += 1
+        celle, lys = gruppe_celle(nr, g["label"])
+        baggrunde.append(("BACKGROUND", (0, i), (0, i), lys))
+        ork.append([celle, str(x["antal"]), dk(x["kwh"], 0), f'{dk(x["opkraevet"], 0)} kr', f'{dk(x["omk"], 0)} kr',
+                    _pr(x), _f(x["opkraevet"] - x["omk"])])
+    ork.append(["I alt, medlemmer", str(a["antal"]), dk(a["kwh"], 0), f'{dk(a["opkraevet"], 0)} kr',
+                f'{dk(a["omk"], 0)} kr', _pr(a), _f(a["opkraevet"] - a["omk"])])
+    sum_i = len(ork) - 1
+    if it["antal"]:
+        ork.append([Paragraph(f'<font color="#6b7785">Forbrug uden tildelt bruger ({it["antal"]} målere) – ikke med ovenfor</font>',
+                              S["celle"]), "", dk(it["kwh"], 0), "", f'{dk(it["omk"], 0)} kr', _pr(it), ""])
+    ot = tabel(ork, [38 * mm, 14 * mm, 20 * mm, 26 * mm, 28 * mm, 26 * mm, BREDDE - 152 * mm],
+               hoejre=(1, 2, 3, 4, 5, 6))
+    ot.setStyle(TableStyle(baggrunde + [("FONT", (0, sum_i), (-1, sum_i), "Helvetica-Bold", 8.5),
+                                        ("LINEABOVE", (0, sum_i), (-1, sum_i), 1.2, HAV),
+                                        ("LINEBELOW", (0, sum_i), (-1, sum_i), 1.2, HAV)]
+                + ([("SPAN", (0, sum_i + 1), (1, sum_i + 1)), ("TEXTCOLOR", (0, sum_i + 1), (-1, sum_i + 1), GRAA)]
+                   if it["antal"] else [])))
+    fl.append(ot)
+    fl.append(Spacer(1, 4))
+    resultat = a["opkraevet"] - a["omk"]
+    tekst = (f"Medlemmerne betaler i gennemsnit <b>{dk(a['opkraevet'] / a['kwh'], 2) if a['kwh'] else '–'} kr/kWh</b> for "
+             f"deres strøm, som koster klubben <b>{_pr(a)} kr/kWh</b>. "
+             + (f"Opkrævningen dækker elomkostningen med et overskud på <b>{dk(resultat, 0)} kr</b> for måneden."
+                if resultat >= 0 else
+                f"Opkrævningen dækker <b>ikke</b> elomkostningen – klubben giver et tilskud på <b>{dk(-resultat, 0)} kr</b> for måneden."))
+    if it["antal"]:
+        tekst += f" Derudover har forbrug uden tildelt bruger kostet {dk(it['omk'], 0)} kr."
+    fl += boks(tekst, "#1f8a4c" if resultat >= 0 else "#b0541a", "#effaf3" if resultat >= 0 else "#fff8ea")
+    mangler = a["kwh_uden_pris"] + it["kwh_uden_pris"]
+    if mangler > 0.5:
+        fl += boks(f"<b>OBS:</b> {dk(mangler, 0)} kWh mangler spotpris og er ikke med i elomkostningen.", "#c77d00", "#fff8ea")
     fl.append(Paragraph("Største forbrug i måneden", S["h2"]))
     trk = [["#", "MÅLER", "PLACERING", "BÅD", "MEDLEM", "KWH", "GRUPPE", "PRIS"]]
     baggrunde = []
@@ -412,7 +466,13 @@ def mailtekst(d):
     linjer = [f"Hej bestyrelse,", "",
               f"Hermed månedsrapporten for elmålerne – {maaned_navn(d['maaned'])}.", "",
               f"Samlet forbrug: {dk(d['total'], 0)} kWh",
-              f"Til opkrævning: {dk(d['kr'], 0)} kr fordelt på {d['baade']} både", ""]
+              f"Til opkrævning: {dk(d['kr'], 0)} kr fordelt på {d['baade']} både"]
+    o = d.get("omk")
+    if o:
+        omk = o["afregnet"]["omk"]
+        linjer.append(f"Elomkostning for medlemmernes strøm (inkl. moms): {dk(omk, 0)} kr – "
+                      + (f"overskud {dk(d['kr'] - omk, 0)} kr" if d["kr"] >= omk else f"tilskud {dk(omk - d['kr'], 0)} kr"))
+    linjer.append("")
     if d["uden_bruger"][0]:
         linjer += [f"OBS: {d['uden_bruger'][0]} målere har forbrug uden tildelt bruger.", ""]
     linjer += ["Rapporten er vedhæftet som PDF, og den fulde opgørelse pr. båd som CSV (Excel).", "",
