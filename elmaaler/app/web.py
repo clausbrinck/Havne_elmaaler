@@ -13,7 +13,7 @@ from functools import wraps
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import (backup, bestyrelse, brugerark, collector, config, conventus, db, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
+from . import (backup, bestyrelse, brugerark, collector, config, conventus, db, demo, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
                sikkerhed, simulering, vedligehold)
 from .tid import (nu, i_dag, maaned_str, maaned_grænser, maaned_navn, naeste_maaned, forrige_maaned,
                   parse_dato, dato_ts, fmt_tid, fmt_dato, siden, lokal)
@@ -245,7 +245,7 @@ def login():
         sikkerhed.login_begraenser.fejl(ip)
         sikkerhed.login_begraenser.fejl(email)
         flash("Forkert email eller adgangskode.", "fejl")
-    return render_template("login.html")
+    return render_template("login.html", elpris=priser.kommende_timer())
 
 
 @app.route("/logout", methods=["POST"])
@@ -359,6 +359,39 @@ def min_side():
                            smtp=mailer.konfigureret(), enkel=g.bruger["visning"] != "avanceret",
                            alarm_min=float(db.hent("effekt_alarm_minutter") or 2), stop_valg=STOP_VALG,
                            elpris=priser.kommende_timer() if kort else None)
+
+
+# ---------------------------------------------------------------- eksempel uden login (demo.py)
+
+@app.route("/demo")
+def demo_side():
+    """Eksempel på Min side med opdigtet forbrug og de rigtige elpriser. Kan ses uden login; intet gemmes."""
+    visning = "avanceret" if request.args.get("visning") == "avanceret" else "enkel"
+    maaned = maaned_str(i_dag())
+    return render_template("min_side.html", demo=True, bruger=demo.bruger(visning), kort=demo.kort(), maaned=maaned,
+                           historik=demo.historik(), kategorier=forbrug.kategorier(), afregnes=forbrug.afregnes(maaned),
+                           i_dag=i_dag().isoformat(), maaned_start=i_dag().replace(day=1).isoformat(),
+                           smtp=True, enkel=visning == "enkel",
+                           alarm_min=float(db.hent("effekt_alarm_minutter") or 2), stop_valg=STOP_VALG,
+                           elpris=priser.kommende_timer())
+
+
+@app.route("/demo/api/forbrug")
+def demo_forbrug():
+    visning = request.args.get("visning", "maaned")
+    if visning not in perioder.VISNINGER:
+        abort(400)
+    try:
+        d = parse_dato(request.args.get("dato", ""))
+    except ValueError:
+        d = i_dag()
+    with demo.laas:
+        return jsonify(perioder.serie(demo.db(), demo.MAALER, visning, d))
+
+
+@app.route("/demo/api/live")
+def demo_live():
+    return jsonify(demo.live())
 
 
 @app.route("/min-side/visning", methods=["POST"])

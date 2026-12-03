@@ -71,6 +71,11 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
   Service workeren cacher kun statiske filer + offline-siden; sider med medlemsdata hentes altid fra nettet. Ikoner i `static/ikoner/`
   (lavet af logo.png – lav nye ved logo i høj opløsning). Boksen »Hent elmåleren som app« (`_installer.html`, login + Min side) styres
   sidst i `app.js`: Android-knap via `beforeinstallprompt`, iOS-vejledning, »Ikke nu« i 30 dage. Kræver HTTPS (https://elmaaler.asc-maaler.dk via Cloudflare Tunnel).
+- **Uden login (login-siden):** kortet »Se et eksempel« → `/demo` og klubbens elpris (`_elpris_kompakt.html`, også på
+  havnekontorets Overblik). `/demo` (`demo.py`) viser Min side for den opdigtede båd »Havfruen« (måler 999) med opdigtet
+  forbrug i en SQLite-database i hukommelsen (`alle_delta`, så `perioder.serie` virker uændret; bygges igen hvert kvarter)
+  og de rigtige elpriser. Skabelonerne får `demo=True`: grafer/live bruger `/demo/api/forbrug` og `/demo/api/live`,
+  visningsskift er GET `/demo?visning=`, og `app.js` stopper alle andre formularer (besked »kun et eksempel«). Ingen rigtig konto.
 - **Mørk visning:** følger telefonens/computerens indstilling via `@media (prefers-color-scheme: dark)` sidst i `style.css`
   (farvevariabler + overstyring af faste farver). Nye faste farver i CSS skal også have en mørk variant.
 - **Alarmer** (`jobs.tjek_alarmer()` efter hvert poll; tilstand i hukommelsen, så en genstart kan give én mail ekstra).

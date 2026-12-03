@@ -1,6 +1,6 @@
 {# Enkel visning af Min side: det basale pr. båd. Avanceret visning = resten af min_side.html #}
 {% import "_graf.html" as gr %}
-<div data-live="{{ url_for('api_live') }}" class="enkel">
+<div data-live="{{ url_for('demo_live' if demo else 'api_live') }}" class="enkel">
 {% for k in kort %}
 <div class="kort enkel-kort">
   <div class="maaler-hoved">
@@ -48,8 +48,8 @@
 {% include "_elpris.html" %}
 
 {% if kort %}
-<form method="post" action="{{ url_for('min_visning') }}" class="kort enkel-mere">
-  <input type="hidden" name="csrf" value="{{ csrf() }}">
+<form method="{{ 'get' if demo else 'post' }}" action="{{ url_for('demo_side') if demo else url_for('min_visning') }}" class="kort enkel-mere" data-demo-ok>
+  {% if not demo %}<input type="hidden" name="csrf" value="{{ csrf() }}">{% endif %}
   <div><strong>Vil du se mere?</strong>
     <span class="muted">Grafer for døgn, uge, måned og vinter · e-mails · alarmer · forbrugsrapport · tidligere måneder · prisliste</span></div>
   <button name="visning" value="avanceret">Avanceret visning ›</button>

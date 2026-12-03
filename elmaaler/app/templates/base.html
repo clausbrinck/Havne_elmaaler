@@ -16,10 +16,13 @@
 <meta name="theme-color" content="#0b3a5b" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#08192a" media="(prefers-color-scheme: dark)">
 </head>
-<body>
+<body{% if demo %} data-demo{% endif %}>
 <header class="top"><div class="indre">
   <a class="logo" href="{{ url_for('forside') }}"><span>{{ klub }}<small>Elmålere</small></span></a>
-  {% if bruger %}
+  {% if demo %}
+  <nav><a href="{{ url_for('demo_side') }}" class="aktiv">Eksempel</a></nav>
+  <a class="knap lille" href="{{ url_for('login') }}">Log ind</a>
+  {% elif bruger %}
   <nav>
     {% set ep = request.endpoint or '' %}
     {% if er_kontor %}
@@ -40,6 +43,9 @@
   {% endif %}
 </div></header>
 <main>
+  {% if demo %}<div class="flash demo-banner"><strong>Dette er et eksempel</strong> med opdigtede tal for båden »Havfruen« – så du kan se,
+    hvordan elmåleren virker. Elpriserne er de rigtige. Intet kan gemmes her.
+    <a href="{{ url_for('login') }}">Log ind</a> for at se din egen båd.</div>{% endif %}
   {% if sim_aktiv %}<div class="flash fejl">⚠ Der er <strong>simuleret forbrug</strong> i systemet – tallene er ikke kun rigtige målinger.
     Mails til medlemmer er sat på pause.
     {% if er_admin %}<a href="{{ url_for('system_debug') }}">Se/slet under System → Debug</a>.{% else %}Kontakt systemadministratoren.{% endif %}</div>{% endif %}

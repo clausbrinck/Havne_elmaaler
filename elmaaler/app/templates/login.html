@@ -15,4 +15,16 @@
   <p class="muted" style="margin-top:14px"><a href="{{ url_for('glemt') }}">Glemt adgangskode?</a> ·
     <a href="{{ url_for('hjaelp_fil', navn='Quickguide-medlem.pdf') }}" target="_blank">Hjælp til at komme i gang</a></p>
 </div>
+
+<div class="login-mere">
+  <a class="kort demo-link" href="{{ url_for('demo_side') }}">
+    <span><strong>Se et eksempel</strong>
+      <span class="muted">Sådan ser Min side ud for en båd – strømforbrug lige nu, grafer, forbrugsgruppe og alarmer. Uden login.</span></span>
+    <span class="pil">›</span></a>
+  {% if elpris %}
+  {% set elpris_titel, elpris_link, elpris_link_tekst = 'Hvad koster strømmen klubben lige nu?', none, none %}
+  {% set elpris_intro = 'Det er <strong>klubbens</strong> pris hos elselskabet – <strong>ikke</strong> det, du betaler (du betaler efter forbrugsgrupperne). Brug gerne strøm, når den er billig (grøn), og spar, når den er dyr (rød).' %}
+  {% include "_elpris_kompakt.html" %}
+  {% endif %}
+</div>
 {% endblock %}

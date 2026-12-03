@@ -1,0 +1,17 @@
+{# Kompakt elpris-kort: klubbens pris nu + billigste/dyreste time + søjlegraf. Bruges på havnekontorets Overblik og
+   login-siden. Kræver elpris = priser.kommende_timer(); valgfri elpris_titel, elpris_link, elpris_link_tekst, elpris_intro (HTML). #}
+{% set e, ga = elpris, none %}
+  <div class="kort elpris">
+    <div class="maaler-hoved"><h2>{{ elpris_titel }}</h2>
+      {% if elpris_link %}<a href="{{ elpris_link }}" style="font-size:14px">{{ elpris_link_tekst }}</a>{% endif %}</div>
+    {% if elpris_intro %}<p class="elpris-intro">{{ elpris_intro | safe }}</p>{% endif %}
+    <div class="elpris-top">
+      <div><span class="elpris-nu {{ e.nu_niveau }}">{{ e.nu | dk(2) }}</span> <small>kr/kWh</small>
+        <div class="muted">lige nu, inkl. moms</div></div>
+      <div class="muted elpris-info">
+        Billigste time: <strong>kl. {{ '%02d' % e.billigst.kl }}</strong>{% if e.billigst.dato > e.i_dag %} i morgen{% endif %}
+        ({{ e.billigst.pris | dk(2) }} kr)<br>Dyreste time: {{ e.dyrest | dk(2) }} kr
+      </div>
+    </div>
+    {% include "_elpris_graf.html" %}
+  </div>
