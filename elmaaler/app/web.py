@@ -2,6 +2,7 @@
 import csv
 import hashlib
 import io
+import json
 import os
 import re
 import secrets
@@ -179,6 +180,43 @@ def _send_link(b, formaal):
 
 
 # ---------------------------------------------------------------- login
+
+# ---------------------------------------------------------------- app på telefonen (PWA)
+
+def _app_version():
+    """Ændres når style.css/app.js/ikoner ændres – så telefonernes service worker henter de nye filer."""
+    st = os.path.join(app.root_path, "static")
+    filer = [os.path.join(st, "style.css"), os.path.join(st, "app.js")]
+    return hashlib.sha1("".join(f"{f}{os.path.getmtime(f)}" for f in filer).encode()).hexdigest()[:10]
+
+
+@app.route("/manifest.webmanifest")
+def manifest():
+    ikon = lambda navn, str_, formaal="any": {"src": url_for("static", filename=f"ikoner/{navn}"),  # noqa: E731
+                                             "sizes": str_, "type": "image/png", "purpose": formaal}
+    return Response(json.dumps({
+        "name": f"Elmålere – {config.KLUB_NAVN}", "short_name": "Elmåler", "lang": "da",
+        "description": "Følg din båds strømforbrug på havnens elstandere.",
+        "start_url": "/?app=1", "scope": "/", "display": "standalone",
+        "background_color": "#f7f5f0", "theme_color": "#0b3a5b",
+        "icons": [ikon("ikon-192.png", "192x192"), ikon("ikon-512.png", "512x512"),
+                  ikon("ikon-maskable-512.png", "512x512", "maskable")],
+    }, ensure_ascii=False), mimetype="application/manifest+json")
+
+
+@app.route("/sw.js")
+def service_worker():
+    """Service worker skal ligge i roden for at gælde hele siden. Gemmer kun de faste filer og en offline-side –
+    aldrig sider med medlemmets data."""
+    r = Response(render_template("sw.js", version=_app_version()), mimetype="text/javascript")
+    r.headers["Cache-Control"] = "no-cache"
+    return r
+
+
+@app.route("/offline")
+def offline():
+    return render_template("offline.html")
+
 
 @app.route("/")
 def forside():

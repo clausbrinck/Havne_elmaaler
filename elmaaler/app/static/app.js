@@ -464,3 +464,38 @@
     });
   });
 })();
+
+// App på telefonen (PWA): service worker + »Hent appen«-boksen (_installer.html)
+(function () {
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  }
+  var boks = document.querySelector("[data-app-installer]");
+  if (!boks) return;
+  var installeret = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  var ikkeNu = false;
+  try { ikkeNu = Number(localStorage.getItem("app-ikke-nu") || 0) > Date.now(); } catch (e) {}
+  if (installeret || ikkeNu) return;
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var vis = function (sel) { boks.querySelector(sel).hidden = false; boks.hidden = false; };
+  if (ios) vis("[data-app-ios]");
+  var udskudt = null;
+  window.addEventListener("beforeinstallprompt", function (ev) {
+    ev.preventDefault();
+    udskudt = ev;
+    if (!/Android|Mobi/.test(ua)) return;          // kun telefoner – ikke pc'en
+    vis("[data-app-android]");
+    boks.querySelector("[data-app-installer-knap]").hidden = false;
+  });
+  boks.querySelector("[data-app-installer-knap]").addEventListener("click", function () {
+    if (!udskudt) return;
+    udskudt.prompt();
+    udskudt.userChoice.then(function () { boks.hidden = true; udskudt = null; });
+  });
+  boks.querySelector("[data-app-ikke-nu]").addEventListener("click", function () {
+    try { localStorage.setItem("app-ikke-nu", String(Date.now() + 30 * 86400000)); } catch (e) {}   // spørg igen om 30 dage
+    boks.hidden = true;
+  });
+  window.addEventListener("appinstalled", function () { boks.hidden = true; });
+})();

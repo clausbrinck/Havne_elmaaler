@@ -67,6 +67,10 @@ Shelly EM Mini Gen4 ~Zigbee~ SLZB-MR1U ── ZHA (Zigbee Home Automation) ─�
   `/kontor/ubrugte` viser tildelte målere uden forbrug i N dage, så de kan fjernes samlet.
 - **Min side – enkel/avanceret visning:** `brugere.visning` (standard `enkel`), skiftes med `/min-side/visning`.
   Enkel = `templates/_min_side_enkel.html` (status, effekt, i dag/måned/pris, bjælke); avanceret = resten af `min_side.html`.
+- **App (PWA):** `/manifest.webmanifest`, `/sw.js` (skabelon `templates/sw.js`, version = hash af style.css/app.js) og `/offline` i `web.py`.
+  Service workeren cacher kun statiske filer + offline-siden; sider med medlemsdata hentes altid fra nettet. Ikoner i `static/ikoner/`
+  (lavet af logo.png – lav nye ved logo i høj opløsning). Boksen »Hent elmåleren som app« (`_installer.html`, login + Min side) styres
+  sidst i `app.js`: Android-knap via `beforeinstallprompt`, iOS-vejledning, »Ikke nu« i 30 dage. Kræver HTTPS (https://elmaaler.asc-maaler.dk via Cloudflare Tunnel).
 - **Mørk visning:** følger telefonens/computerens indstilling via `@media (prefers-color-scheme: dark)` sidst i `style.css`
   (farvevariabler + overstyring af faste farver). Nye faste farver i CSS skal også have en mørk variant.
 - **Alarmer** (`jobs.tjek_alarmer()` efter hvert poll; tilstand i hukommelsen, så en genstart kan give én mail ekstra).
