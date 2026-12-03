@@ -499,3 +499,20 @@
   });
   window.addEventListener("appinstalled", function () { boks.hidden = true; });
 })();
+
+// Eksempel uden login (/demo): formularer sender intet – vis i stedet en kort besked. Visningsskift (data-demo-ok) er tilladt.
+(function () {
+  if (!document.body.hasAttribute("data-demo")) return;
+  var boks = null, timer = null;
+  document.addEventListener("submit", function (e) {
+    if (e.target.hasAttribute("data-demo-ok")) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (!boks) {
+      boks = document.createElement("div"); boks.className = "demo-besked"; boks.setAttribute("role", "status");
+      boks.innerHTML = 'Dette er kun et eksempel – her gemmes ikke noget. <a href="/login">Log ind</a> for at bruge det på din egen båd.';
+      document.body.appendChild(boks);
+    }
+    boks.hidden = false; clearTimeout(timer);
+    timer = setTimeout(function () { boks.hidden = true; }, 4000);
+  }, true);
+})();

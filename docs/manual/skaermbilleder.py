@@ -110,6 +110,8 @@ BILLEDER = [
     # ------------------------------------------------------------ fælles
     ("login", None, "/login", MOBIL, "", [["header.top", ""], [".login-boks", ""]],
      [["#email", "", 1], ["#kode", "", 2], ["button", "Log ind", 3], ["a", "Glemt adgangskode", 4]]),
+    ("login-eksempel", None, "/login", MOBIL, "", [[".login-mere", ""]],
+     [["a.demo-link", "", 1], [".elpris .elpris-top > div", "", 2]]),
     ("glemt", None, "/glemt", MOBIL, "", [["header.top", ""], [".kort", ""]], [["input[name=email]", "", 1], ["button", "Send link", 2]]),
     # ------------------------------------------------------------ medlem
     ("minside-enkel", "hans", "/min-side", MOBIL, "", None,
