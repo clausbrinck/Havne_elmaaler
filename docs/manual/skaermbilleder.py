@@ -165,7 +165,7 @@ BILLEDER = [
      [["nav a", "Hjælp", 1], ["a.hjaelp", "Quickguide", 2]]),
     # ------------------------------------------------------------ havnekontor
     ("kontor-overblik", "kontor", "/kontor", PC, "await new Promise(r=>setTimeout(r,800));", None,
-     [["header nav", "", 1], [".gitter", "Samlet effekt", 2], [".periode-graf", "", 3]]),
+     [["header nav", "", 1], [".gitter", "Samlet effekt", 2], [".periode-graf", "", 3], [".elpris-graf", "", 4]]),
     ("kontor-maalere", "kontor", "/kontor", PC, "", [[".kort .maaler-hoved", "Målere"], ["#maalertabel tbody tr:nth-child(12)", ""]],
      [["input[data-filter]", "", 1], ["table a", "", 2]]),
     ("kontor-maaler", "kontor", "/kontor/maaler/12", PC, "", [[".kort", "Tildeling"]],
