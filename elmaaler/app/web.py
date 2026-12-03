@@ -639,7 +639,8 @@ def kontor():
         "i_dag": dag.get(i_dag(), 0.0),
         "maaned": sum(dag.values()),
     }
-    return render_template("kontor.html", tabel=tabel, tal=tal, maaned=maaned, ha=collector.STATUS)
+    return render_template("kontor.html", tabel=tabel, tal=tal, maaned=maaned, ha=collector.STATUS,
+                           elpris=priser.kommende_timer())
 
 
 def _find_eller_opret_bruger(c, email, navn=""):

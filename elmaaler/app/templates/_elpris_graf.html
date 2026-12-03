@@ -1,0 +1,33 @@
+{# Søjlegraf med klubbens timepriser inkl. moms (fra 3 t før nu og frem) + forklaring. Kræver e = priser.kommende_timer()
+   og ga = alarmgrænse i kr (eller none). Bruges på Min side (_elpris.html) og havnekontorets Overblik. Tryk = pris via app.js. #}
+{% set n = e.timer | length %}
+{% set W, H, top, bund = 360, 150, 14, 22 %}
+{% set bw = W / n %}
+{% set lo = [0, e.min] | min %}
+{% set hi = [e.maks, ga] | max if ga is not none and ga <= e.maks * 1.5 else e.maks %}
+{% set span = (hi - lo) or 1 %}
+  <svg class="elpris-graf" viewBox="0 0 {{ W }} {{ H }}" role="img" aria-label="Klubbens elpris time for time">
+    {% for x in e.timer %}
+      {% set h = (x.pris - lo) / span * (H - top - bund) %}
+      {% set xx = loop.index0 * bw %}
+      {% if x.kl == 0 and not loop.first %}
+        <line class="dagskift" x1="{{ xx }}" x2="{{ xx }}" y1="0" y2="{{ H - bund + 4 }}"></line>
+        <text class="dag" x="{{ xx + 3 }}" y="10">{{ 'i morgen' if x.dato > e.i_dag else 'i dag' }}</text>
+      {% endif %}
+      <rect class="{{ x.niveau }}{{ ' nu' if x.nu }}{{ ' forbi' if x.forbi }}" x="{{ xx + bw * 0.12 }}" y="{{ H - bund - h }}" width="{{ bw * 0.76 }}" height="{{ [h, 1] | max }}" rx="1.5">
+        <title>{{ 'I morgen ' if x.dato > e.i_dag else 'I går ' if x.dato < e.i_dag }}kl. {{ '%02d' % x.kl }}–{{ '%02d' % ((x.kl + 1) % 24) }}: {{ x.pris | dk(2) }} kr/kWh</title></rect>
+      {% if x.nu %}
+        <text class="kl nu" x="{{ xx + bw / 2 }}" y="{{ H - 6 }}">nu</text>
+      {% elif x.kl % 3 == 0 and not (loop.previtem and loop.previtem.nu) and not (loop.nextitem and loop.nextitem.nu) %}
+        <text class="kl" x="{{ xx + bw / 2 }}" y="{{ H - 6 }}">{{ '%02d' % x.kl }}</text>
+      {% endif %}
+    {% endfor %}
+    {% if ga is not none and ga <= hi %}
+      {% set gy = H - bund - (ga - lo) / span * (H - top - bund) %}
+      <line class="graense" x1="0" x2="{{ W }}" y1="{{ gy }}" y2="{{ gy }}"></line>
+      <text class="graense" x="{{ W - 2 }}" y="{{ gy - 3 }}">🔔 {{ ga | dk(2) }}</text>
+    {% endif %}
+  </svg>
+  <div class="elpris-valgt" aria-live="polite"></div>
+  <div class="elpris-forklaring muted"><span class="prik billig"></span>god tid at bruge strøm <span class="prik mellem"></span>middel
+    <span class="prik dyr"></span>spar gerne – tryk på en søjle for prisen. Blege søjler er timer, der er gået. Næste døgns priser kommer ca. kl. 13.</div>

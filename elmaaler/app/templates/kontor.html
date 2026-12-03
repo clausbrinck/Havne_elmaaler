@@ -16,7 +16,23 @@
 
 <div class="gitter2">
   <div class="kort"><h2>Samlet forbrug, alle målere</h2>{{ gr.panel(url_for('api_forbrug', maaler='alle'), 'dag') }}</div>
+  {% if elpris %}{% set e, ga = elpris, none %}
+  <div class="kort elpris">
+    <div class="maaler-hoved"><h2>Klubbens elpris time for time</h2>
+      <a href="{{ url_for('kontor_priser') }}" style="font-size:14px">Elpriser og klubbens strøm ›</a></div>
+    <div class="elpris-top">
+      <div><span class="elpris-nu {{ e.nu_niveau }}">{{ e.nu | dk(2) }}</span> <small>kr/kWh</small>
+        <div class="muted">lige nu, inkl. moms</div></div>
+      <div class="muted elpris-info">
+        Billigste time: <strong>kl. {{ '%02d' % e.billigst.kl }}</strong>{% if e.billigst.dato > e.i_dag %} i morgen{% endif %}
+        ({{ e.billigst.pris | dk(2) }} kr)<br>Dyreste time: {{ e.dyrest | dk(2) }} kr
+      </div>
+    </div>
+    {% include "_elpris_graf.html" %}
+  </div>
+  {% else %}
   <div class="kort"><h2>Samlet forbrug, alle målere</h2>{{ gr.panel(url_for('api_forbrug', maaler='alle'), 'maaned') }}</div>
+  {% endif %}
 </div>
 
 <div class="kort">
