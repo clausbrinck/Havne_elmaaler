@@ -22,6 +22,7 @@ DOKUMENTER = [
     ("manual-administration", "Manual-administration.pdf", "Elmålere – manual for administration"),
     ("quickguide-medlem", "Quickguide-medlem.pdf", "Quickguide for medlemmer"),
     ("quickguide-havnekontor", "Quickguide-havnekontor.pdf", "Quickguide for havnekontoret"),
+    ("plakat-app", "Plakat-app.pdf", None),   # A4-plakat med QR-kode til opslagstavlen (uden sidefod)
 ]
 
 
@@ -40,8 +41,8 @@ def main(kun=None):
             e.gaa("file:///" + os.path.join(HER, kilde + ".html").replace("\\", "/"), vent=2)
             time.sleep(1)
             r = e.kald("Page.printToPDF", paperWidth=8.27, paperHeight=11.69, printBackground=True,
-                       preferCSSPageSize=True, displayHeaderFooter=True, headerTemplate="<span></span>",
-                       footerTemplate=fod(tekst))
+                       preferCSSPageSize=True, displayHeaderFooter=bool(tekst), headerTemplate="<span></span>",
+                       footerTemplate=fod(tekst) if tekst else "<span></span>")
             ud = os.path.normpath(os.path.join(UD_MAPPE, pdf))
             with open(ud, "wb") as f:
                 f.write(base64.b64decode(r["data"]))
