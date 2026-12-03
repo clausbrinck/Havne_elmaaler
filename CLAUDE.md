@@ -147,7 +147,8 @@ aflæsninger efter 2 år · relæ-målere (Shelly 1PM) hvis udtag skal kunne slu
 
 ## Manualer
 
-Tre manualer (medlem, havnekontor, administration) og to quickguides (medlem, havnekontor) som PDF i
+Tre manualer (medlem, havnekontor, administration), to quickguides (medlem, havnekontor) og en A4-plakat med QR-kode til appen
+(`plakat-app.html` → `Plakat-app.pdf`, kun havnekontor; QR i `billeder/qr-app.png` lavet med segno – kun nødvendig ved ny adresse) som PDF i
 `elmaaler/app/hjaelp/` – vises på websiden under **Hjælp** efter rolle (`HJAELP` i `web.py`; medlemmernes kan åbnes uden
 login, fx fra login-siden). Kilde i `docs/manual/` (`manual-*.html`, `quickguide-*.html`, `billeder/`). Administrationsmanualens kapitel 5 er hardware: elmåleren (CEE-adapter med Shelly EM Mini Gen4, `S4EM-001PXCEU16`, fotos `billeder/maaler-*.png`), parring i ZHA (navn `ElmaalerNNN`) og opsætning af Home Assistant. Billeder tages
 automatisk fra et lokalt testsystem (`testdata.py`, `testsystem.py`, `skaermbilleder.py`), og PDF'erne bygges med

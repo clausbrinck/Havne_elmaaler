@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><title>Plakat – elmåleren som app</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, Arial, sans-serif; color: #1d2733;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .side { width: 210mm; height: 297mm; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .vandmaerke { position: absolute; left: 50%; top: 58%; width: 190mm; height: 190mm; transform: translate(-50%, -50%);
+    background: url(../../elmaaler/app/static/logo.png) center / contain no-repeat; opacity: .05; }
+  .top { background: #0b3a5b; color: #fff; padding: 12mm 16mm 10mm; display: flex; align-items: center; gap: 9mm; }
+  .top img { width: 34mm; height: 34mm; border-radius: 50%; background: #fff; padding: 1.5mm; }
+  .top .klub { font-size: 13pt; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+  .top h1 { font-size: 30pt; line-height: 1.05; margin: 2mm 0 0; }
+  .top h1 span { color: #9fd3a8; }
+  .midt { flex: 1; padding: 10mm 16mm 0; position: relative; }
+  .qr-boks { display: flex; align-items: center; gap: 10mm; }
+  .qr { width: 84mm; height: 84mm; padding: 4mm; border: 1.2mm solid #0b3a5b; border-radius: 6mm; background: #fff; flex: none; }
+  .qr img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .scan h2 { font-size: 26pt; margin: 0 0 4mm; color: #0b3a5b; line-height: 1.1; }
+  .scan p { font-size: 14pt; margin: 0 0 3mm; line-height: 1.35; }
+  .url { font-size: 15pt; font-weight: 700; color: #0b3a5b; word-break: break-all; }
+  .trin { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; margin-top: 9mm; }
+  .kort { border: .5mm solid #cfd8e1; border-radius: 4mm; padding: 6mm 7mm; background: rgba(255,255,255,.85); }
+  .kort h3 { margin: 0 0 3mm; font-size: 17pt; color: #0b3a5b; }
+  .kort ol { margin: 0; padding-left: 6mm; font-size: 12pt; line-height: 1.4; }
+  .kort li { margin-bottom: 1.5mm; }
+  .fordele { display: flex; justify-content: space-between; gap: 5mm; margin-top: 8mm; font-size: 12.5pt; }
+  .fordele div { flex: 1; text-align: center; background: #eef4f9; border-radius: 4mm; padding: 4mm 3mm; }
+  .fordele b { display: block; font-size: 20pt; margin-bottom: 1mm; }
+  .bund { padding: 6mm 16mm 9mm; font-size: 11pt; color: #5b6876; display: flex; justify-content: space-between; }
+</style></head>
+<body>
+<div class="side">
+  <div class="vandmaerke"></div>
+  <div class="top">
+    <img src="../../elmaaler/app/static/logo.png" alt="">
+    <div><div class="klub">Aabenraa Sejl Club</div>
+      <h1>Elmåleren – nu som <span>app</span> på din telefon</h1></div>
+  </div>
+
+  <div class="midt">
+    <div class="qr-boks">
+      <div class="qr"><img src="billeder/qr-app.png" alt="QR-kode"></div>
+      <div class="scan">
+        <h2>Scan koden med telefonens kamera</h2>
+        <p>Følg din båds strømforbrug – og se, hvornår strømmen er billig for klubben.</p>
+        <p>Eller skriv:<br><span class="url">elmaaler.asc-maaler.dk</span></p>
+      </div>
+    </div>
+
+    <div class="trin">
+      <div class="kort">
+        <h3>iPhone</h3>
+        <ol>
+          <li>Scan koden – siden åbner i <b>Safari</b>.</li>
+          <li>Log ind med din e-mail og adgangskode.</li>
+          <li>Tryk på del-knappen <b>⬆</b> nederst.</li>
+          <li>Vælg <b>Føj til hjemmeskærm</b> → <b>Tilføj</b>.</li>
+        </ol>
+      </div>
+      <div class="kort">
+        <h3>Android</h3>
+        <ol>
+          <li>Scan koden – siden åbner i <b>Chrome</b>.</li>
+          <li>Log ind med din e-mail og adgangskode.</li>
+          <li>Tryk <b>Installer</b> i boksen øverst<br>(eller menuen <b>⋮</b> → <b>Installer app</b>).</li>
+          <li>»Elmåler« ligger nu blandt dine apps.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="fordele">
+      <div><b>⚡</b>Forbrug lige nu</div>
+      <div><b>📊</b>Døgn, uge og måned</div>
+      <div><b>💡</b>Klubbens billige timer</div>
+      <div><b>🔔</b>Alarm på e-mail</div>
+    </div>
+  </div>
+
+  <div class="bund">
+    <span>Ingen App Store eller Google Play – gratis. Glemt adgangskode? Tryk »Glemt adgangskode?« på login-siden.</span>
+  </div>
+</div>
+</body></html>

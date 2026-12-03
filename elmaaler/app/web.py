@@ -313,6 +313,8 @@ HJAELP = [
     ("Quickguide-havnekontor.pdf", "Quickguide for havnekontoret", "De daglige opgaver på 2 sider.", "kontor"),
     ("Manual-havnekontor.pdf", "Manual for havnekontoret",
      "Tildel og fjern målere, brugere, import, opgørelse og afregning.", "kontor"),
+    ("Plakat-app.pdf", "Plakat: elmåleren som app",
+     "A4-plakat med QR-kode til opslagstavlen – medlemmerne scanner og installerer appen.", "kontor"),
     ("Manual-administration.pdf", "Manual for administration",
      "Menuen System, backup, indstillinger og drift.", "admin"),
 ]
