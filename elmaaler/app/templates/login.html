@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titel %}Log ind{% endblock %}
 {% block indhold %}
+{% include "_installer.html" %}
 <div class="login-boks kort">
   <img class="login-logo" src="{{ url_for('static', filename='logo.png') }}" alt="{{ klub }}" width="112" height="112">
   <h1>Elmålere</h1>

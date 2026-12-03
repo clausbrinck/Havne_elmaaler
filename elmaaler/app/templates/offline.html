@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titel %}Ingen forbindelse{% endblock %}
+{% block indhold %}
+<div class="login-boks kort" style="text-align:center">
+  <img class="login-logo" src="{{ url_for('static', filename='logo.png') }}" alt="" width="96" height="96">
+  <h1>Ingen forbindelse</h1>
+  <p class="muted">Telefonen har ikke forbindelse til internettet lige nu, så dit strømforbrug kan ikke hentes.</p>
+  <button onclick="location.reload()" style="width:100%">Prøv igen</button>
+</div>
+{% endblock %}

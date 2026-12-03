@@ -1,0 +1,15 @@
+{# »Hent appen«: vises kun på telefoner, der ikke allerede har appen. app.js bestemmer, hvilken variant der vises. #}
+<div class="kort app-installer" data-app-installer hidden>
+  <img src="{{ url_for('static', filename='ikoner/ikon-192.png') }}" alt="" width="52" height="52">
+  <div class="app-tekst">
+    <strong>Hent elmåleren som app</strong>
+    <span data-app-android hidden>Få et ikon på telefonen, der åbner direkte på din side.</span>
+    <span data-app-ios hidden>Tryk på <b>del-knappen</b>
+      <svg viewBox="0 0 20 24" width="14" height="17" aria-label="del" style="vertical-align:-2px"><path d="M10 1v14M5 6l5-5 5 5M3 10v12h14V10" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      i Safari og vælg <b>Føj til hjemmeskærm</b>.</span>
+  </div>
+  <div class="app-knapper">
+    <button type="button" data-app-installer-knap hidden>Installer</button>
+    <button type="button" class="sek lille" data-app-ikke-nu>Ikke nu</button>
+  </div>
+</div>

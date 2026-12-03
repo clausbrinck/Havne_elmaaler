@@ -6,7 +6,12 @@
 <title>{% block titel %}Elmålere{% endblock %} – {{ klub }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
-<link rel="apple-touch-icon" href="{{ url_for('static', filename='logo.png') }}">
+<link rel="apple-touch-icon" href="{{ url_for('static', filename='ikoner/apple-touch-icon.png') }}">
+<link rel="manifest" href="{{ url_for('manifest') }}">
+<meta name="apple-mobile-web-app-title" content="Elmåler">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b3a5b" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#08192a" media="(prefers-color-scheme: dark)">
