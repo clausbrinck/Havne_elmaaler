@@ -50,6 +50,35 @@ with db.db() as c:
     c.execute("UPDATE brugere SET mail_advarsel=1, mail_maaned=1, mail_offline=1, mail_dag=0, mail_uge=1 "
               "WHERE email='hans@eksempel.dk'")
 forbrug.laas_maaned("2026-10")
+from app.tid import forrige_maaned, maaned_str, i_dag  # noqa: E402
+if forrige_maaned(maaned_str(i_dag())) > "2026-10":
+    forbrug.laas_maaned(forrige_maaned(maaned_str(i_dag())))      # forrige måned er slut – lås den som systemet ville
+
+# Elpriser: hent de rigtige spotpriser – kan de ikke hentes (fx uden internet), laves realistiske testpriser
+from datetime import timedelta  # noqa: E402
+import math  # noqa: E402
+from app import priser  # noqa: E402
+priser.opdater(tving=True)
+with db.db() as c:
+    if not c.execute("SELECT 1 FROM spotpriser WHERE ts>=?", (dato_ts(i_dag()),)).fetchone():
+        print("Spotpriser kunne ikke hentes – laver testpriser")
+        prnd = random.Random(7)
+        ts, slut = dato_ts(date(2026, 10, 1)), dato_ts(i_dag() + timedelta(days=2))
+        niveau = 0.7
+        while ts < slut:
+            from app.tid import lokal  # noqa: E402
+            t = lokal(ts)
+            if t.hour == 0 and t.minute == 0:
+                niveau = min(max(niveau + prnd.uniform(-0.15, 0.15), 0.35), 1.1)     # dagsniveau
+            h = t.hour + t.minute / 60
+            profil = (0.45 * math.exp(-((h - 8) / 1.6) ** 2) + 0.75 * math.exp(-((h - 18) / 1.8) ** 2)
+                      - 0.35 * math.exp(-((h - 3) / 2.2) ** 2) - 0.15 * math.exp(-((h - 13) / 2) ** 2))
+            spot = max(niveau + profil * niveau * 1.1 + prnd.uniform(-0.03, 0.03), 0.02)
+            c.execute("INSERT OR IGNORE INTO spotpriser VALUES (?,?,?,?,?)",
+                      (config.SPOTPRIS_OMRAADE, ts, round(spot, 4), None, nu()))
+            ts += priser.INTERVAL
+    # Hans har sat en prisalarm (vises som stiplet linje i grafen)
+    c.execute("UPDATE brugere SET pris_alarm_kr=2.2 WHERE email='hans@eksempel.dk'")
 with db.db() as c:
     for r in c.execute("SELECT t.maaler_id, t.baad, b.email FROM tildelinger t JOIN brugere b ON b.id=t.bruger_id "
                        "WHERE b.email IN ('hans@eksempel.dk','grete@eksempel.dk')"):
