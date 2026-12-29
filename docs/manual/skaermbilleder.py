@@ -213,7 +213,7 @@ BILLEDER = [
     ("system-maalere", "admin", "/system/maalere", PC, "", None,
      [["input[data-filter]", "", 1], ["button", "Gem ændringer", 2, "h"]]),
     # kræver at der er sat mindst tre standere på kortet, og at nabodata er hentet
-    ("system-kort", "admin", "/system/kort", PC, "document.querySelector('.punkt.forslag').focus();", None,
+    ("system-kort", "admin", "/system/kort", PC, "document.getElementById('havnekort').style.width = '46%';", None,
      [["button", "Hent nabodata", 1], [".punkt.sat:not(.antenne)", "", 2], [".punkt.forslag", "", 3], [".punkt.antenne", "", 4]]),
     ("system-database", "admin", "/system/database", PC, STI, [[".kort h2", "Backup"], [".kort p.muted", "Gendannelse"]],
      [[".kort .besked", "", 1], ["button", "Lav backup nu", 2], ["table a", "", 3]]),
