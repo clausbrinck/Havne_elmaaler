@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titel %}System – kort{% endblock %}
+{% block indhold %}
+<h1>Systemadministration</h1>
+{% include "_system_nav.html" %}
+
+<div class="kort">
+  <div class="maaler-hoved"><h2>Kort over målerne</h2>
+    <form method="post"><input type="hidden" name="csrf" value="{{ csrf() }}">
+      <button class="sek lille" name="handling" value="hent">Hent nabodata fra Home Assistant</button></form></div>
+  <p class="muted">Træk et punkt derhen, hvor standeren er. Når mindst {{ d.min_sat }} er sat, foreslår kortet resten ud fra, hvor stærkt målerne
+    hører hinanden. Sæt helst den inderste og yderste stander på hver bro – så bliver forslagene bedst.
+    Forslag er kun et groft gæt. Målere med placering som <code>S12-U3</code> samles i ét punkt pr. stander.</p>
+  <p class="kort-status" id="kort-status"></p>
+  <div class="kort-tegn">
+    <span><i class="sat"></i>Sat på plads</span><span><i class="forslag"></i>Forslag</span>
+    <span><i class="forslag usikker"></i>Usikkert forslag</span><span><i class="off"></i>Alle målere offline</span>
+    <span class="kort-zoom"><button type="button" class="sek lille" data-zoom="-1" aria-label="Zoom ud">−</button>
+      <button type="button" class="sek lille" data-zoom="1" aria-label="Zoom ind">+</button></span>
+  </div>
+
+  <div class="kort-side">
+    <div class="kort-ramme">
+      <svg id="havnekort" class="havnekort" viewBox="0 0 {{ kort.BREDDE }} {{ kort.HOEJDE }}" data-antenne="{{ kort.ANTENNE }}" data-csrf="{{ csrf() }}"
+           data-maaler="{{ url_for('kontor_maaler', nr=0) }}" role="group" aria-label="Kort over havnen">
+        <rect class="vand" width="{{ kort.BREDDE }}" height="{{ kort.HOEJDE }}"/>
+        <path class="land" d="M0 0H33L30.5 72 27 153 24.5 229H185L177 300H0Z"/>
+        <path class="mole" d="M236 12L210 135 186 233 177 300"/>
+        {% for a, b in kort.BROER + kort.BROHOVEDER %}<line class="bro" x1="{{ a[0] }}" y1="{{ a[1] }}" x2="{{ b[0] }}" y2="{{ b[1] }}"/>{% endfor %}
+        <line class="bro" x1="168" y1="211" x2="167" y2="230"/>
+        <rect class="hus" x="76" y="249" width="36" height="19"/><rect class="hus" x="49" y="251" width="9" height="31"/>
+        <rect class="hus" x="110" y="285" width="40" height="14"/>
+        <text class="hus-navn" x="94" y="276">Kræs &amp; Krusninger</text>
+        <path class="maalestok" d="M178 288v4h50v-4"/><text class="maalestok-t" x="203" y="286">50 m</text>
+        <g id="kort-linjer"></g><g id="kort-punkter"></g>
+      </svg>
+    </div>
+    <div>
+      <div id="kort-info" class="kort-info" aria-live="polite"></div>
+      <div id="kort-mangler"></div>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="kort-data">{{ d | tojson }}</script>
+<script src="{{ url_for('static', filename='kort.js') }}" defer></script>
+{% endblock %}

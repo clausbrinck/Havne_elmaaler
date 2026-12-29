@@ -242,6 +242,34 @@ header.top, main { position: relative; z-index: 1; }
 .enkel-mere { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .enkel-mere .muted { display: block; }
 
+/* System → Kort */
+.kort-side { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
+.kort-ramme { overflow: auto; max-height: 85vh; border: 1px solid var(--linje); border-radius: 8px; }
+.havnekort { --vand: #cfe3ee; --land: #e9e4d6; --bro: #8d8370; display: block; width: 100%; user-select: none; -webkit-user-select: none; }
+.havnekort .vand { fill: var(--vand); } .havnekort .land { fill: var(--land); }
+.havnekort .mole { fill: none; stroke: #a79c86; stroke-width: 6; } .havnekort .bro { stroke: var(--bro); stroke-width: 2.2; }
+.havnekort .hus { fill: #a9a596; } .havnekort .maalestok { fill: none; stroke: var(--tekst); stroke-width: .7; }
+.havnekort text { font-size: 5px; text-anchor: middle; fill: var(--tekst); pointer-events: none; }
+#kort-linjer line { stroke: var(--hav2); }
+.punkt { cursor: grab; touch-action: none; outline: none; }
+.punkt .greb { fill: transparent; }
+.punkt circle:not(.greb), .punkt path, .kort-tegn i { fill: #13557f; background: #13557f; stroke: #fff; stroke-width: .7; }
+.punkt text { font-size: 3.6px; font-weight: 700; fill: #fff; dominant-baseline: middle; }
+.punkt.forslag circle:not(.greb), .kort-tegn i.forslag { fill: #fff; background: #fff; stroke: #13557f; border-color: #13557f; }
+.punkt.forslag text { fill: #13557f; }
+.punkt.usikker circle:not(.greb), .kort-tegn i.usikker { stroke-dasharray: 1.4 1; border-style: dashed; }
+.punkt.sat.off circle:not(.greb), .kort-tegn i.off { fill: #c0392b; background: #c0392b; }
+.punkt.forslag.off circle:not(.greb) { stroke: #c0392b; } .punkt.forslag.off text { fill: #c0392b; }
+.punkt.antenne path { fill: #c77d00; }
+.punkt.valgt .greb, .punkt:focus-visible .greb { fill: rgba(199,125,0,.35); stroke: #c77d00; stroke-width: .5; }
+.kort-tegn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; margin-bottom: 8px; }
+.kort-tegn i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 2px solid transparent; margin-right: 5px; vertical-align: -2px; }
+.kort-zoom { margin-left: auto; }
+.kort-info h3 { margin-top: 0; }
+.kort-info button { margin-top: 8px; }
+.kort-rest { display: flex; flex-wrap: wrap; gap: 6px; max-height: 320px; overflow-y: auto; }
+@media (max-width: 800px) { .kort-side { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------------------------------------------------------------- mørk visning (følger telefonens/computerens indstilling) */
 /* »Hent appen« (_installer.html) */
 .app-installer { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 520px; margin-left: auto; margin-right: auto; }
@@ -319,6 +347,7 @@ svg.elpris-graf text.graense { text-anchor: end; fill: var(--fejl); font-weight:
   .tip { background: #e2e8ee; color: #0e151c; box-shadow: 0 3px 12px rgba(0,0,0,.6); }
   .tip::after { border-top-color: #e2e8ee; }
   .tip button { background: #0e151c; color: #8cc4ec; border-color: #0e151c; }
+  .havnekort { --vand: #14303f; --land: #2b2f2e; --bro: #857b69; } .havnekort .mole { stroke: #575043; } .havnekort .hus { fill: #4a4c48; }
   body::before { opacity: .05; }
   .login-logo { box-shadow: 0 2px 10px rgba(0,0,0,.5); }
 }
