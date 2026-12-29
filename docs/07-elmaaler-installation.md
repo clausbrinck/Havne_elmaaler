@@ -35,7 +35,8 @@ og `HA_LQI_ENTITY` i `.env`.
 2. Rul ned til **Langtids-adgangstokens** → **Opret token** → navn: `elmaaler`.
 3. Kopiér den lange tekst (vises kun én gang). Den skal i `.env` som `HA_TOKEN`.
 
-Tip: opret evt. en separat HA-bruger "elmaaler" (ikke administrator) og lav tokenet på den.
+Tip: opret evt. en separat HA-bruger "elmaaler" og lav tokenet på den. Brugeren behøver kun at være administrator,
+hvis du vil hente nabodata til **System → Kort** (Home Assistant giver ikke andre adgang til dem).
 
 ## 3. Hent programmet og udfyld .env
 
@@ -249,6 +250,7 @@ Sikkerhed i programmet: adgangskoder gemmes som PBKDF2-hash, login spærres 15 m
 | "Ingen forbindelse til Home Assistant: 401" | Forkert `HA_TOKEN` |
 | "… Connection refused" | Forkert `HA_URL` – brug serverens IP, ikke `localhost`, inde fra Docker |
 | Målere fundet = 0 | Entitetsnavnene passer ikke – tjek mønstrene i `.env` mod Home Assistant |
+| Kort: "giver kun nabodata til administratorer" | Gør brugeren bag `HA_TOKEN` til administrator i Home Assistant (Indstillinger → Personer → Brugere) – tokenet skal ikke laves om |
 | Måler sent eller aldrig offline | Sæt ZHA's tid for utilgængelige netdrevne enheder ned (se trin 1) |
 | Ingen mails | Tjek `SMTP_...`, send testmail, se Hændelseslog |
 | `Permission denied: /data` | `sudo chown -R 1000:1000 data` |

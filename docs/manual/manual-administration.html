@@ -18,7 +18,7 @@
     <li>1 · Roller og adgang
       <ol><li>De tre slags brugere</li><li>Første systemadministrator</li></ol></li>
     <li>2 · Menuen System
-      <ol><li>Status og Zigbee-målere</li><li>Systemloggen</li><li>Måleropsætning</li><li>Database og backup</li><li>Nulstil fejlmålt forbrug</li><li>Indstillinger</li><li>Debug (test)</li></ol></li>
+      <ol><li>Status og Zigbee-målere</li><li>Systemloggen</li><li>Måleropsætning</li><li>Kort</li><li>Database og backup</li><li>Nulstil fejlmålt forbrug</li><li>Indstillinger</li><li>Debug (test)</li></ol></li>
     <li>3 · Månedsrapporten til bestyrelsen
       <ol></ol></li>
     <li>4 · Backup i OneDrive
@@ -55,7 +55,7 @@
   <img src="billeder/system-status.png">
   <ol class="tal">
     <li><b>System</b> i menuen – kun for systemadministratorer.</li>
-    <li><b>Fanerne:</b> Status, Log, Måleropsætning, Database &amp; backup, Indstillinger og Debug.</li>
+    <li><b>Fanerne:</b> Status, Log, Måleropsætning, Kort, Database &amp; backup, Indstillinger og Debug.</li>
     <li><b>Zigbee-målere:</b> forbindelse, signalstyrke (linkquality), strøm (A) og spænding (V) for hver måler. Målere med svagt signal står øverst – flyt evt. en Zigbee-router tættere på.</li>
   </ol>
   <p>Øverst står også <b>gennemsnitlig spænding</b> med laveste og højeste måling og <b>netfrekvensen</b>. Ligger en måler uden for 207–253 V (230 V ±10 %),
@@ -80,6 +80,24 @@
     <li>Ret <b>placering</b> (fx S12-U3), <b>aktiv</b> og <b>note</b> for mange målere på én gang, og tryk <b>Gem ændringer</b>. Inaktive målere giver ikke offline-varsler.</li>
   </ol>
 </div>
+
+<h2>Kort</h2>
+<p>Kortet viser, hvor standerne er på havnen. Du sætter nogle af dem på plads, og systemet foreslår resten ud fra, hvor stærkt målerne hører hinanden.</p>
+<div class="billede bred">
+  <img src="billeder/system-kort.png">
+  <ol class="tal">
+    <li><b>Hent nabodata</b> fra Home Assistant. ZHA opdaterer dem selv hver 4. time, så det belaster ikke nettet.</li>
+    <li><b>Udfyldt punkt:</b> sat på plads. Træk det for at flytte det. Er en stander ikke på kortet endnu, så vælg den i listen, og tryk på kortet.</li>
+    <li><b>Hvidt punkt:</b> et forslag. Tryk på det for at se målerne og naboerne, og godkend det eller træk det på plads. Stiplet kant betyder usikkert.</li>
+    <li><b>Trekanten</b> er antennen. Den kan også flyttes.</li>
+  </ol>
+</div>
+<ul>
+  <li>Forslag kræver mindst tre standere på plads. De bliver bedst, når den inderste og yderste stander på hver bro er sat.</li>
+  <li>Forslagene er grove: master, både og vand forstyrrer signalet. De lægges kun på broerne og sydkajen.</li>
+  <li>Skriv placeringen som <code>S12-U3</code> under Måleropsætning, så samles standerens målere i ét punkt.</li>
+  <li>Home Assistant giver kun nabodata til en <b>administrator</b> – se <i>Adgangstoken til elmåler-systemet</i> i kapitel 5.</li>
+</ul>
 
 <h2>Database og backup</h2>
 <div class="billede bred">
@@ -425,7 +443,7 @@
 
 <h3>Adgangstoken til elmåler-systemet</h3>
 <ol class="trin">
-  <li>Opret helst en Home Assistant-bruger <i>elmaaler</i> (ikke administrator) og log ind som den.</li>
+  <li>Opret helst en Home Assistant-bruger <i>elmaaler</i> og log ind som den. Den skal kun være administrator, hvis du vil hente nabodata til <b>System → Kort</b>; alt andet virker uden.</li>
   <li>Klik på brugernavnet nederst til venstre → fanen <b>Sikkerhed</b> → <b>Langtids-adgangstokens</b> → <b>Opret token</b>, navn <code>elmaaler</code>.</li>
   <li>Kopiér den lange tekst (vises kun én gang) til <code>HA_TOKEN</code> i <i>.env</i>, og sæt <code>HA_URL</code>, fx <code>http://192.168.1.10:8123</code>.</li>
   <li>Genstart stacken og tjek <b>System → Status</b>: Home Assistant skal stå som OK, og antal målere fundet skal passe.</li>

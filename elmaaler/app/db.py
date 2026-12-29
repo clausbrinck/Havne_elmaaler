@@ -150,6 +150,22 @@ CREATE TABLE IF NOT EXISTS pristillaeg (
     UNIQUE (navn, fra_dato)
 );
 
+-- Kortet (System → Kort): punkter sat af administratoren. noegle = stander (S12), måler uden stander (M012) eller ANT.
+CREATE TABLE IF NOT EXISTS kort_punkter (
+    noegle  TEXT PRIMARY KEY,
+    x       REAL NOT NULL,                    -- meter fra kortets venstre kant
+    y       REAL NOT NULL                     -- meter fra kortets øverste kant
+);
+
+-- Seneste Zigbee-naboer fra ZHA (målernumre, 0 = antennen/koordinatoren)
+CREATE TABLE IF NOT EXISTS zigbee_naboer (
+    fra  INTEGER NOT NULL,
+    til  INTEGER NOT NULL,
+    lqi  INTEGER NOT NULL,
+    ts   INTEGER NOT NULL,
+    PRIMARY KEY (fra, til)
+) WITHOUT ROWID;
+
 -- Alt forbrug (rigtigt + simuleret). Bruges af alle forbrugsberegninger.
 CREATE VIEW IF NOT EXISTS alle_delta AS
     SELECT maaler_id, ts, delta_kwh FROM aflaesninger

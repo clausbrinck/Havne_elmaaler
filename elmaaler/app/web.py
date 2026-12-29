@@ -13,8 +13,8 @@ from functools import wraps
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from . import (backup, bestyrelse, brugerark, collector, config, conventus, db, demo, forbrug, jobs, maanedsbackup, mailer, perioder, priser, rapport,
-               sikkerhed, simulering, vedligehold)
+from . import (backup, bestyrelse, brugerark, collector, config, conventus, db, demo, forbrug, jobs, kort, maanedsbackup, mailer, perioder, priser, rapport,
+               sikkerhed, simulering, vedligehold, zha)
 from .tid import (nu, i_dag, maaned_str, maaned_grænser, maaned_navn, naeste_maaned, forrige_maaned,
                   parse_dato, dato_ts, fmt_tid, fmt_dato, siden, lokal)
 
@@ -1261,6 +1261,33 @@ def system_maalere():
                             "JOIN status s ON s.maaler_id=m.id ORDER BY m.id").fetchall()
         aktive = {t["maaler_id"]: t for t in forbrug.aktive_tildelinger(c)}
     return render_template("system_maalere.html", maalere=maalere, aktive=aktive, config=config)
+
+
+@app.route("/system/kort", methods=["GET", "POST"])
+@admin_kraevet
+def system_kort():
+    """Kort over målerne. POST: hent = nabodata fra ZHA (formular); gem/fjern = ét punkt (fra kort.js, svarer med JSON)."""
+    h = request.form.get("handling")
+    if h == "hent":
+        try:
+            flash(f"Nabodata hentet: {zha.opdater()} forbindelser.", "ok")
+        except zha.ZhaFejl as e:
+            flash(str(e), "fejl")
+        return redirect(url_for("system_kort"))
+    if request.method == "POST":
+        try:
+            with db.db() as c:
+                if h == "gem":
+                    kort.gem(c, request.form["noegle"], float(request.form["x"]), float(request.form["y"]))
+                elif h == "fjern":
+                    c.execute("DELETE FROM kort_punkter WHERE noegle=?", (request.form["noegle"],))
+        except ValueError as e:
+            return jsonify(fejl=str(e)), 400
+    with db.db() as c:
+        d = kort.data(c)
+    if request.method == "POST":
+        return jsonify(d)
+    return render_template("system_kort.html", d=d, kort=kort)
 
 
 @app.route("/system/database", methods=["GET", "POST"])
